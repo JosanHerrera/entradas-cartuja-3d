@@ -735,6 +735,22 @@ render.setAnimationLoop(() => {
   render.render(escena, camara);
 });
 
+
+// ---------- Búsqueda en lenguaje natural (el código está en busqueda.js) ----------
+const { iniciarBusqueda } = await import("/busqueda.js");
+iniciarBusqueda({
+  eventoId: EVENTO_ID,
+  sectores: mallasSector,
+  entrarEnSector,
+  alternarAsiento,
+  vaciarSeleccion,
+  avisar,
+  euros,
+  hayReserva: () => reserva !== null,
+  asientosDelSector: () => asientosMalla,
+});
+
+
 // ---------- Datos de la API ----------
 try {
   const respuesta = await fetch(`/api/eventos/${EVENTO_ID}/sectores`);
