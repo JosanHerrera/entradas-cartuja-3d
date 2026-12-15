@@ -13,7 +13,13 @@ const DIST_LATERAL = 8.5;
 const DIST_GOL = 14;
 // ESTIMADO: altura de los ojos de una persona sentada sobre el asiento
 const ALTURA_OJOS = 1.1;
-const FOV_NORMAL = 50;
+// En vertical (móvil) se amplía el ángulo para que el estadio quepa a lo ancho
+function fovParaPantalla() {
+  const aspecto = innerWidth / innerHeight;
+  if (aspecto >= 1) return 50;
+  return Math.min(100, (2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) / aspecto) * 180) / Math.PI);
+}
+let FOV_NORMAL = fovParaPantalla();
 
 const ZONAS = {
   preferencia: { nombre: "Preferencia", color: 0xe67e22 },
@@ -314,6 +320,22 @@ leyenda.innerHTML =
   "<span style='color:#7f8c8d'>■</span> Ocupado <span style='color:#00d4ff'>■</span> Elegido " +
   "<span style='color:#ff6fb5'>■</span> ♿ Accesible" +
   "<br><small>Geometría estimada / demo</small>";
+
+  
+// En pantallas pequeñas la leyenda empieza plegada y se abre con un botón
+const leyendaCompleta = leyenda.innerHTML;
+let leyendaAbierta = !(innerWidth < 700 || innerHeight < 500);
+function pintarLeyenda() {
+  leyenda.innerHTML = (leyendaAbierta ? leyendaCompleta + "<br>" : "") +
+    `<a id="alternar-leyenda" style="cursor:pointer;text-decoration:underline">` +
+    `${leyendaAbierta ? "Ocultar leyenda" : "ℹ Leyenda"}</a>`;
+  leyenda.querySelector("#alternar-leyenda").addEventListener("click", () => {
+    leyendaAbierta = !leyendaAbierta;
+    pintarLeyenda();
+  });
+}
+pintarLeyenda();
+if (innerWidth < 700) leyenda.style.bottom = "100px";  // en vertical, por encima del buscador
 
 const tooltip = crearCaja("display:none;pointer-events:none;");
 const panel = crearCaja("right:12px;bottom:12px;display:none;min-width:180px;");
@@ -716,6 +738,8 @@ render.domElement.addEventListener("wheel", (e) => {
 
 addEventListener("resize", () => {
   camara.aspect = innerWidth / innerHeight;
+  FOV_NORMAL = fovParaPantalla();
+  if (!modoVista) camara.fov = FOV_NORMAL;
   camara.updateProjectionMatrix();
   render.setSize(innerWidth, innerHeight);
 });
