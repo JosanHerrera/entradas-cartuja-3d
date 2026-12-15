@@ -1,35 +1,138 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="google" content="notranslate">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Estadio La Cartuja 3D (maqueta no oficial)</title>
-  <style>
-    html, body { margin: 0; height: 100%; background: #0b1020; overflow: hidden;
-                 color: #fff; font-family: system-ui, sans-serif; }
-    #aviso { position: fixed; top: 0; left: 0; right: 0; z-index: 2;
-             padding: 6px 12px; background: #000a; font-size: 13px;
-             text-align: center; }
-    canvas { display: block; }
-    @keyframes cargaBarra { from { width: 0 } to { width: 100% } }
-  </style>
-  <script type="importmap">
-  { "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  } }
-  </script>
+  <meta name="google" content="notranslate">
+  <title>Palco · Entradas con vista 3D (maqueta no oficial)</title>
+  <meta name="description" content="Maqueta no oficial de una web de entradas con estadio en 3D, vista desde el asiento y búsqueda en lenguaje natural. Datos de demostración.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151d52'/%3E%3Cpath d='M5 21c3-8 19-8 22 0' fill='none' stroke='%23ffb21e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='13' r='3' fill='%23ffb21e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/portada.css">
 </head>
 <body>
-  <div id="cargando" style="position:fixed;inset:0;background:#0a1020;color:#fff;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-family:sans-serif;font-size:18px;z-index:50;transition:opacity .4s">
-    <div>Cargando estadio…</div>
-    <div style="width:260px;height:6px;background:#26304a;border-radius:3px;overflow:hidden">
-      <div id="cargando-barra" style="height:100%;width:0;background:#2ecc71;border-radius:3px;animation:cargaBarra 2.1s cubic-bezier(.3,.6,.4,1) forwards;transition:width .3s"></div>
+  <div class="aviso" data-t="aviso">Maqueta no oficial. Datos de demostración.</div>
+
+  <header class="portada">
+    <div class="contenedor">
+      <div class="cabecera">
+        <a class="marca" href="/" aria-label="Palco">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22c4-10 22-10 26 0" fill="none" stroke="#ffb21e" stroke-width="3.2" stroke-linecap="round"/><path d="M8 25c3-6 13-6 16 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="11" r="3.2" fill="#ffb21e"/></svg>
+          Palco
+        </a>
+        <nav class="menu" aria-label="Principal">
+          <a href="#eventos" data-t="nav_eventos">Eventos</a>
+          <a href="#como" data-t="nav_como">Cómo funciona</a>
+          <a href="#real" data-t="nav_real">Qué es real</a>
+          <a class="mis-entradas" href="/entradas.html"><span data-t="nav_entradas">Mis entradas</span> <span class="contador" id="contador" hidden></span></a>
+          <div class="idiomas" role="group" aria-label="Idioma" id="idiomas">
+            <button type="button" data-idioma="es" aria-pressed="false">ES</button>
+            <button type="button" data-idioma="en" aria-pressed="false">EN</button>
+          </div>
+        </nav>
+      </div>
+
+      <div class="apertura">
+        <div>
+          <h1 data-t="h1">Elige tu asiento.
+Míralo antes de comprar.</h1>
+          <p class="intro" data-t="intro">Recorre el estadio en 3D, mira el campo desde tu butaca y reserva 10 minutos mientras decides.</p>
+
+          <form class="buscador" id="buscador">
+            <div class="campos">
+              <label for="frase" data-t="buscar_label">Cuéntanos qué buscas</label>
+              <input id="frase" name="frase" type="text" maxlength="200" autocomplete="off" data-t-ph="buscar_ph" placeholder="2 juntas, centradas, menos de 60 €">
+              <div class="fila-evento">
+                <label for="evento" data-t="evento_label">Evento</label>
+                <select id="evento" name="evento" disabled></select>
+              </div>
+            </div>
+            <button class="boton-buscar" type="submit" data-t="buscar_boton">Buscar asientos</button>
+          </form>
+          <a class="ver-3d" id="ver-3d" href="/asientos.html" data-t="ver_3d">Prefiero explorar el estadio en 3D</a>
+        </div>
+
+        <svg class="ilustracion" viewBox="0 0 520 420" role="img" id="ilustracion" data-t-aria="ilu_alt" aria-label="Ilustración del estadio con un asiento marcado">
+          <defs>
+            <pattern id="asientos" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#fff" fill-opacity=".28"/></pattern>
+          </defs>
+          <!-- gradas: mismos colores que el estadio 3D -->
+          <polygon points="120,62 400,62 352,152 168,152" fill="#3498db"/>
+          <polygon points="168,278 352,278 400,368 120,368" fill="#e67e22"/>
+          <polygon points="62,112 150,172 150,258 62,318" fill="#2ecc71"/>
+          <polygon points="458,112 370,172 370,258 458,318" fill="#9b59b6"/>
+          <g fill="url(#asientos)">
+            <polygon points="120,62 400,62 352,152 168,152"/><polygon points="168,278 352,278 400,368 120,368"/>
+            <polygon points="62,112 150,172 150,258 62,318"/><polygon points="458,112 370,172 370,258 458,318"/>
+          </g>
+          <g stroke="#151d52" stroke-opacity=".55" stroke-width="2">
+            <line x1="136" y1="92" x2="384" y2="92"/><line x1="152" y1="122" x2="368" y2="122"/>
+            <line x1="152" y1="308" x2="368" y2="308"/><line x1="136" y1="338" x2="384" y2="338"/>
+            <line x1="92" y1="132" x2="92" y2="298"/><line x1="122" y1="152" x2="122" y2="278"/>
+            <line x1="428" y1="132" x2="428" y2="298"/><line x1="398" y1="152" x2="398" y2="278"/>
+          </g>
+          <!-- campo -->
+          <rect x="165" y="165" width="190" height="100" rx="5" fill="#2e8b3d"/>
+          <g fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.5">
+            <rect x="171" y="171" width="178" height="88"/><line x1="260" y1="171" x2="260" y2="259"/><circle cx="260" cy="215" r="13"/>
+            <rect x="171" y="196" width="22" height="38"/><rect x="327" y="196" width="22" height="38"/>
+          </g>
+          <!-- asiento marcado y línea de visión -->
+          <path class="linea-vision" pathLength="1" d="M236 296 L257 222" fill="none" stroke="#ffb21e" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="258" cy="219" r="3.6" fill="#ffb21e"/>
+          <circle class="onda" cx="236" cy="296" r="7" fill="none" stroke="#ffb21e" stroke-width="2"/>
+          <circle cx="236" cy="296" r="7" fill="#ffb21e" stroke="#0f1433" stroke-width="2.5"/>
+          <rect x="246" y="313" width="128" height="26" rx="13" fill="#0f1433"/>
+          <text id="pin-texto" x="310" y="330.5" text-anchor="middle" fill="#fff" font-size="13" font-weight="600" font-family="Public Sans, system-ui, sans-serif">Fila 12 · Asiento 7</text>
+        </svg>
+      </div>
     </div>
-  </div>
-  <script>setTimeout(() => document.getElementById("cargando")?.remove(), 15000);</script>
-  <div id="aviso">Maqueta no oficial. Datos de demostración.</div>
-  <script type="module" src="/main.js"></script>
+  </header>
+
+  <main>
+    <section class="seccion" id="eventos">
+      <div class="contenedor">
+        <h2 data-t="eventos_h">Próximos eventos</h2>
+        <p class="subtitulo" data-t="eventos_sub">Todos son de demostración: no se vende ninguna entrada.</p>
+        <ul class="entradas" id="entradas" aria-live="polite"><li class="vacio" data-t="cargando">Cargando eventos…</li></ul>
+      </div>
+    </section>
+
+    <section class="seccion" id="como" style="padding-top:0">
+      <div class="contenedor">
+        <h2 data-t="como_h">Cómo funciona</h2>
+        <p class="subtitulo" data-t="como_sub">Cuatro pasos, de la búsqueda a la entrada con QR.</p>
+        <ol class="pasos">
+          <li><h3 data-t="p1_h">Busca o explora</h3><p data-t="p1">Escribe lo que quieres, como «2 juntas, centradas, menos de 60 €», o recorre el estadio en 3D.</p></li>
+          <li><h3 data-t="p2_h">Míralo desde tu asiento</h3><p data-t="p2">Elige un sector, toca un asiento y mira el campo desde donde te sentarías.</p></li>
+          <li><h3 data-t="p3_h">Resérvalo 10 minutos</h3><p data-t="p3">Los asientos quedan bloqueados para ti mientras completas la compra.</p></li>
+          <li><h3 data-t="p4_h">Paga y descarga el QR</h3><p data-t="p4">El pago es simulado: no se cobra nada y la entrada no tiene validez real.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="seccion real" id="real">
+      <div class="contenedor">
+        <h2 data-t="real_h">Qué es real y qué no</h2>
+        <p class="subtitulo" data-t="real_sub">Es un proyecto de portfolio. Cada dato dice de dónde sale.</p>
+        <div class="etiquetas">
+          <div><span class="chip confirmado" data-t="chip_confirmado">Confirmado</span><h3 data-t="real1_h">El campo</h3><p data-t="real1">Mide 105 × 68 m. Es el único dato del estadio que damos por confirmado.</p></div>
+          <div><span class="chip estimado" data-t="chip_estimado">Estimado</span><h3 data-t="real2_h">Las distancias</h3><p data-t="real2">La separación entre el campo y las gradas sale de datos de prensa y de cálculos propios. Pueden no coincidir con el estadio real.</p></div>
+          <div><span class="chip demo" data-t="chip_demo">Demo</span><h3 data-t="real3_h">Todo lo demás</h3><p data-t="real3">Eventos, precios, numeración de filas y asientos, plazas accesibles y el escenario del concierto son inventados. No hay escudos ni logos.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie-pagina">
+    <div class="contenedor">
+      <div>
+        <a class="marca" href="/">Palco</a>
+        <p data-t="pie_aviso">Maqueta no oficial. Datos de demostración. No se vende ninguna entrada ni se cobra nada.</p>
+      </div>
+      <p><a href="https://github.com/JosanHerrera/entradas-cartuja-3d" data-t="pie_codigo">Código en GitHub</a><br><span data-t="pie_autor">Hecho por Josan Herrera con FastAPI, SQLite y three.js.</span></p>
+    </div>
+  </footer>
+
+  <script type="module" src="/portada.js"></script>
 </body>
 </html>

@@ -594,6 +594,13 @@ async function pagar() {
       return;
     }
     const pedido = await respuesta.json();
+
+        try {  // anota los códigos de las entradas en este navegador para "Mis entradas"
+      const guardadas = JSON.parse(localStorage.getItem("mis_entradas") || "[]");
+      for (const ent of pedido.entradas) guardadas.push(ent.qr_token);
+      localStorage.setItem("mis_entradas", JSON.stringify(guardadas));
+    } catch { /* sin almacenamiento: las entradas se siguen viendo en pantalla */ }
+    
     clearInterval(intervaloCuenta);
     reserva = null;
     seleccion.clear();

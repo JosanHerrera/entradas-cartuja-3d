@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google" content="notranslate">
+  <title>Mis entradas · Palco</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151d52'/%3E%3Cpath d='M5 21c3-8 19-8 22 0' fill='none' stroke='%23ffb21e' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='13' r='3' fill='%23ffb21e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/portada.css">
+</head>
+<body>
+  <div class="aviso" data-t="aviso">Maqueta no oficial. Datos de demostración.</div>
+  <header class="portada cabecera-simple">
+    <div class="contenedor">
+      <div class="cabecera">
+        <a class="marca" href="/" aria-label="Palco">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22c4-10 22-10 26 0" fill="none" stroke="#ffb21e" stroke-width="3.2" stroke-linecap="round"/><path d="M8 25c3-6 13-6 16 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="11" r="3.2" fill="#ffb21e"/></svg>
+          Palco
+        </a>
+        <div class="idiomas" role="group" aria-label="Idioma" id="idiomas">
+          <button type="button" data-idioma="es" aria-pressed="false">ES</button>
+          <button type="button" data-idioma="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+      <h1 data-t="titulo">Mis entradas</h1>
+      <p data-t="sub">Las entradas que has comprado en este navegador. Son de demostración y no tienen validez real.</p>
+      <a class="volver" href="/" data-t="volver">‹ Volver a Palco</a>
+    </div>
+  </header>
+  <main class="seccion">
+    <div class="contenedor">
+      <ul class="entradas una-columna" id="lista" aria-live="polite"><li class="vacio" data-t="cargando">Cargando tus entradas…</li></ul>
+      <div class="herramientas" id="herramientas" hidden>
+        <button type="button" id="vaciar" data-t="vaciar">Quitar estas entradas de la lista</button>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/entradas.js"></script>
+</body>
+</html>

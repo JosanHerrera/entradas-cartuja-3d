@@ -125,3 +125,6 @@ export function iniciarBusqueda(app) {
     if (e.key === "Escape") cerrar();
   });
 }
+
+const frasePortada = new URLSearchParams(location.search).get("q");
+if (frasePortada) { campo.value = frasePortada.slice(0, 200); buscar(); }
