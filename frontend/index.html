@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estadio La Cartuja 3D (maqueta no oficial)</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b1020; overflow: hidden;
+                 color: #fff; font-family: system-ui, sans-serif; }
+    #aviso { position: fixed; top: 0; left: 0; right: 0; z-index: 2;
+             padding: 6px 12px; background: #000a; font-size: 13px;
+             text-align: center; }
+    canvas { display: block; }
+  </style>
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <div id="aviso">Maqueta no oficial. Datos de demostración.</div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

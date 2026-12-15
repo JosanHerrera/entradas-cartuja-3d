@@ -108,3 +108,12 @@ def reservar(evento_id: int, datos: ReservaIn, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(409, "Algún asiento ya está reservado")
     return {"asiento_ids": sorted(ids), "caduca": caduca.isoformat()}
+
+
+
+from pathlib import Path  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+app.mount("/", StaticFiles(
+    directory=Path(__file__).resolve().parent.parent / "frontend",
+    html=True), name="frontend")
