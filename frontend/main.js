@@ -234,9 +234,10 @@ async function entrarEnSector(malla) {
   );
   malla.parent.localToWorld(centro);  // de coordenadas de la tribuna a las del estadio
   const haciaCampo = new THREE.Vector3(-centro.x, 0, -centro.z).normalize();
+    const distancia = innerWidth < 700 ? 17 : 30;  // en el móvil en vertical, más cerca
   camaraSector = {
     target: centro.clone(),
-    pos: centro.clone().addScaledVector(haciaCampo, 30).add(new THREE.Vector3(0, 30, 0)),
+    pos: centro.clone().addScaledVector(haciaCampo, distancia).add(new THREE.Vector3(0, distancia, 0)),
   };
   destino = { target: camaraSector.target.clone(), pos: camaraSector.pos.clone() };
   botonVolver.style.display = "block";
@@ -339,6 +340,7 @@ if (innerWidth < 700) leyenda.style.bottom = "100px";  // en vertical, por encim
 
 const tooltip = crearCaja("display:none;pointer-events:none;");
 const panel = crearCaja("right:12px;bottom:12px;display:none;min-width:180px;");
+if (innerWidth < 700) panel.style.bottom = "100px";  // en vertical, por encima del buscador
 const carrito = crearCaja("right:12px;top:36px;display:none;min-width:240px;max-width:280px;");
 const botonVolver = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
 botonVolver.textContent = "← Volver al estadio";
@@ -346,6 +348,27 @@ botonVolver.addEventListener("click", () => salirDelSector(true));
 const botonSector = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
 botonSector.textContent = "← Volver al sector";
 botonSector.addEventListener("click", salirDeVista);
+
+// Botón "ver desde aquí": sale al tocar un asiento (en el móvil no hay tecla V)
+const botonVista = crearCaja("left:50%;transform:translateX(-50%);top:84px;display:none;cursor:pointer;");
+let asientoTocado = -1;        // último asiento tocado o clicado
+let asientoTocadoMalla = null; // de qué sector era, para no confundirlo al cambiar de sector
+botonVista.addEventListener("click", () => {
+  if (asientoTocado >= 0 && asientoTocadoMalla === asientosMalla && !modoVista) vistaDesdeAsiento(asientoTocado);
+});
+
+
+// Pantallas estrechas (móvil en vertical): cada cuadro en su sitio para que no se apilen
+if (innerWidth < 700) {
+  const columna = { left: "12px", transform: "none" };
+  Object.assign(botonVolver.style, columna, { top: "92px" });
+  Object.assign(botonSector.style, columna, { top: "92px" });
+  Object.assign(botonVista.style, columna, { top: "136px" });
+
+}    Object.assign(carrito.style, {
+    left: "12px", right: "12px", top: "auto", bottom: "100px", maxWidth: "none",
+    maxHeight: "30vh", overflowY: "auto", fontSize: "12px", lineHeight: "1.4",
+  });
 
 // Selector de evento (arriba a la izquierda)
 const selectorEvento = crearCaja("left:12px;top:36px;");
@@ -684,18 +707,36 @@ render.domElement.addEventListener("pointerup", (e) => {
   if (asientosMalla) {
     apuntar(e);
     const toque = rayo.intersectObject(asientosMalla)[0];
-    if (toque) {
+        if (toque) {
+      asientoTocado = toque.instanceId;
+      asientoTocadoMalla = asientosMalla;
+      const a = asientosMalla.userData.asientos[asientoTocado];
+      botonVista.textContent = `👁 Ver desde Fila ${a.fila} · Asiento ${a.numero}`;
       alternarAsiento(toque.instanceId);
       return;
     }
   }
 
-  // Si no, clic en un sector
+   // Si no, toque o clic en un sector (se calcula aquí: con el dedo no hay "pasar por encima" antes)
+  apuntar(e);
+  const tocado = rayo.intersectObjects(mallasSector)[0];
+  sobre = tocado ? tocado.object : null;
   if (elegido) elegido.material.emissive.setHex(0x000000);
   elegido = sobre;
   if (elegido) {
     elegido.material.emissive.setHex(0x886600);
-    panel.innerHTML = textoSector(elegido.userData.datos);
+    if (elegido.userData.bloqueado) {  // zona sin venta (la marca escenario.js)
+      panel.innerHTML = `<b>Sector ${elegido.userData.datos.sector}</b><br>Zona restringida<br>` +
+        `<small>No disponible para este concierto</small>`;
+    } else {
+      panel.innerHTML = textoSector(elegido.userData.datos) +
+        `<br><button id="ver-asientos" style="cursor:pointer;padding:8px 12px;margin-top:6px">Ver asientos</button>`;
+      const sectorTocado = elegido;
+            panel.querySelector("#ver-asientos").addEventListener("click", () => {
+        panel.style.display = "none";  // el cuadro ya cumplió: no se queda tapando
+        entrarEnSector(sectorTocado);
+      });
+    }
     panel.style.display = "block";
   } else {
     panel.style.display = "none";
@@ -761,6 +802,7 @@ render.setAnimationLoop(() => {
   } else {
     controles.update();
   }
+    botonVista.style.display = (asientosMalla && asientoTocadoMalla === asientosMalla && !modoVista) ? "block" : "none";
   render.render(escena, camara);
 });
 

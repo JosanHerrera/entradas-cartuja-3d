@@ -163,5 +163,5 @@ async function montarEscenario(app) {
     "padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.5;z-index:2;";
   nota.textContent = "Concierto: escenario en el lado Gol Norte y pista de pie (demo). " +
     "Los sectores en gris oscuro no están a la venta.";
-  document.body.appendChild(nota);
+    if (innerWidth >= 700) document.body.appendChild(nota);  // en el móvil estorba
 }
