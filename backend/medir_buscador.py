@@ -2,9 +2,10 @@
 
 Para cada frase compara TODOS los criterios: lo que no aparece en "esperado"
 debe quedarse en su valor por defecto (así también se detectan los falsos positivos).
-Uso:  python backend\\medir_buscador.py
+Uso:  python backend\\medir_buscador.py [archivo.json]
 """
 import json
+import sys
 from pathlib import Path
 
 from buscador import Criterios, interpretar
@@ -14,9 +15,9 @@ CAMPOS = ["cantidad", "juntas", "precio_max_centimos", "zonas", "niveles",
 RUTA = Path(__file__).resolve().parent.parent / "tests" / "frases.json"
 
 
-def medir():
+def medir(ruta=RUTA):
     """Devuelve (frases_ok, campos_ok, total_frases, fallos)."""
-    casos = json.loads(RUTA.read_text(encoding="utf-8"))
+    casos = json.loads(Path(ruta).read_text(encoding="utf-8"))
     por_defecto = Criterios().a_dict()
     frases_ok = campos_ok = 0
     fallos = []
@@ -33,7 +34,8 @@ def medir():
 
 
 if __name__ == "__main__":
-    frases_ok, campos_ok, total, fallos = medir()
+    ruta = sys.argv[1] if len(sys.argv) > 1 else RUTA
+    frases_ok, campos_ok, total, fallos = medir(ruta)
     for frase, mal in fallos:
         print(f"\nFALLA: {frase}")
         for campo, (esp, obt) in mal.items():
