@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const EVENTO_ID = 1;
+const MAX_ASIENTOS = 8;  // el mismo límite que la API
+const TEXTO_AVISO = "Maqueta no oficial. Datos de demostración.";
 
 // CONFIRMADO: campo de 105 x 68 m
 const CAMPO = { largo: 105, ancho: 68 };
@@ -35,6 +37,7 @@ const COLOCACION = {
 };
 
 const COLORES_ASIENTO = { libre: 0x2ecc71, reservado: 0xf1c40f, vendido: 0x7f8c8d };
+const COLOR_ELEGIDO = 0x00d4ff;
 const VISTA_GENERAL = new THREE.Vector3(0, 190, 260);
 
 const escena = new THREE.Scene();
@@ -70,6 +73,7 @@ escena.add(campo);
 
 // ---------- Estado ----------
 const mallasSector = [];   // los sectores, para saber cuál toca el ratón
+const seleccion = new Map();  // asientos elegidos: id -> asiento
 let sobre = null;          // sector bajo el ratón
 let elegido = null;        // sector seleccionado con un clic
 let asientosMalla = null;  // asientos dibujados del sector abierto
@@ -114,6 +118,8 @@ function construirEstadio(sectores) {
 }
 
 // ---------- Asientos de un sector ----------
+const colorDe = (a) => seleccion.has(a.id) ? COLOR_ELEGIDO : COLORES_ASIENTO[a.estado];
+
 function dibujarAsientos(malla, asientos) {
   const p = malla.geometry.parameters;  // width, height, depth del sector
   const porFila = {};
@@ -139,7 +145,7 @@ function dibujarAsientos(malla, asientos) {
       const x = malla.position.x - p.width / 2 + dx * (ci + 0.5);
       m.makeScale(dx * 0.75, 1, dz * 0.7).setPosition(x, p.height + 0.15, z);
       inst.setMatrixAt(k, m);
-      inst.setColorAt(k, color.setHex(COLORES_ASIENTO[a.estado]));
+      inst.setColorAt(k, color.setHex(colorDe(a)));
       orden[k] = a;
       k++;
     });
@@ -154,7 +160,9 @@ async function entrarEnSector(malla) {
   const d = malla.userData.datos;
   const respuesta = await fetch(`/api/eventos/${EVENTO_ID}/sectores/${d.sector}/asientos`);
   if (!respuesta.ok) return;
-  dibujarAsientos(malla, await respuesta.json());
+  const asientos = await respuesta.json();
+  asientos.forEach((a) => { a.sector = d.sector; });
+  dibujarAsientos(malla, asientos);
 
   const centro = new THREE.Vector3();
   malla.getWorldPosition(centro);
@@ -197,11 +205,12 @@ leyenda.innerHTML =
     .join("<br>") +
   "<br><small>Doble clic en un sector para ver sus asientos</small>" +
   "<br><span style='color:#2ecc71'>■</span> Libre <span style='color:#f1c40f'>■</span> Reservado " +
-  "<span style='color:#7f8c8d'>■</span> Ocupado" +
+  "<span style='color:#7f8c8d'>■</span> Ocupado <span style='color:#00d4ff'>■</span> Elegido" +
   "<br><small>Geometría estimada / demo</small>";
 
 const tooltip = crearCaja("display:none;pointer-events:none;");
 const panel = crearCaja("right:12px;bottom:12px;display:none;min-width:180px;");
+const carrito = crearCaja("right:12px;top:36px;display:none;min-width:240px;");
 const botonVolver = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
 botonVolver.textContent = "← Volver al estadio";
 botonVolver.addEventListener("click", () => salirDelSector(true));
@@ -211,6 +220,67 @@ const euros = c => (c / 100).toFixed(2).replace(".", ",") + " €";
 const textoSector = d =>
   `<b>Sector ${d.sector}</b><br>${ZONAS[d.zona].nombre} · ${d.nivel.replace("_", " ")}<br>` +
   `${d.libres} libres de ${d.total}<br>Desde ${euros(d.precio_centimos)}`;
+
+let temporizadorAviso = null;
+function avisar(texto) {
+  const aviso = document.getElementById("aviso");
+  aviso.textContent = texto;
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => { aviso.textContent = TEXTO_AVISO; }, 2500);
+}
+
+// ---------- Selección de asientos ----------
+function pintarAsientos() {
+  if (!asientosMalla) return;
+  const color = new THREE.Color();
+  asientosMalla.userData.asientos.forEach((a, i) => {
+    asientosMalla.setColorAt(i, color.setHex(colorDe(a)));
+  });
+  asientosMalla.instanceColor.needsUpdate = true;
+}
+
+function alternarAsiento(i) {
+  const a = asientosMalla.userData.asientos[i];
+  if (a.estado !== "libre") {
+    avisar("Ese asiento no está libre");
+    return;
+  }
+  if (seleccion.has(a.id)) {
+    seleccion.delete(a.id);
+  } else {
+    if (seleccion.size >= MAX_ASIENTOS) {
+      avisar(`Máximo ${MAX_ASIENTOS} asientos por compra`);
+      return;
+    }
+    seleccion.set(a.id, a);
+  }
+  pintarAsientos();
+  actualizarCarrito();
+}
+
+function vaciarSeleccion() {
+  seleccion.clear();
+  pintarAsientos();
+  actualizarCarrito();
+}
+
+function actualizarCarrito() {
+  if (seleccion.size === 0) {
+    carrito.style.display = "none";
+    return;
+  }
+  let total = 0;
+  const lineas = [...seleccion.values()].map((a) => {
+    total += a.precio_centimos;
+    return `${a.sector} · Fila ${a.fila} · Asiento ${a.numero} · ${euros(a.precio_centimos)}`;
+  });
+  carrito.innerHTML =
+    `<b>Tu selección (${seleccion.size}/${MAX_ASIENTOS})</b><br>${lineas.join("<br>")}` +
+    `<br><b>Total: ${euros(total)}</b><br>` +
+    `<a id="vaciar" style="cursor:pointer;text-decoration:underline">Vaciar selección</a>`;
+  carrito.querySelector("#vaciar").addEventListener("click", vaciarSeleccion);
+  carrito.style.display = "block";
+}
 
 // ---------- Ratón: hover, clic y doble clic ----------
 const rayo = new THREE.Raycaster();
@@ -223,9 +293,13 @@ function ponerTooltip(e, html) {
   tooltip.style.display = "block";
 }
 
-render.domElement.addEventListener("pointermove", (e) => {
+function apuntar(e) {
   raton.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   rayo.setFromCamera(raton, camara);
+}
+
+render.domElement.addEventListener("pointermove", (e) => {
+  apuntar(e);
 
   // 1) ¿Está el ratón sobre un asiento del sector abierto?
   if (asientosMalla) {
@@ -233,7 +307,8 @@ render.domElement.addEventListener("pointermove", (e) => {
     if (toque) {
       const a = asientosMalla.userData.asientos[toque.instanceId];
       ponerTooltip(e, `Fila ${a.fila} · Asiento ${a.numero}<br>${a.estado} · ${euros(a.precio_centimos)}` +
-        (a.pmr ? "<br>♿ Plaza accesible" : ""));
+        (a.pmr ? "<br>♿ Plaza accesible" : "") +
+        (a.estado === "libre" ? "<br><small>Clic para elegir</small>" : ""));
       if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x000000);
       sobre = null;
       return;
@@ -259,6 +334,18 @@ render.domElement.addEventListener("pointerup", (e) => {
   const movido = Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]);
   inicio = null;
   if (movido > 5) return;  // era arrastrar para girar, no un clic
+
+  // ¿Clic en un asiento?
+  if (asientosMalla) {
+    apuntar(e);
+    const toque = rayo.intersectObject(asientosMalla)[0];
+    if (toque) {
+      alternarAsiento(toque.instanceId);
+      return;
+    }
+  }
+
+  // Si no, clic en un sector
   if (elegido) elegido.material.emissive.setHex(0x000000);
   elegido = sobre;
   if (elegido) {
