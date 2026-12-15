@@ -155,6 +155,7 @@ async function verDetalle(id) {
     );
     cuerpo.append(fila);
   }
+  await cargarBloqueo(id);
   $("detalle").hidden = false;
 }
 
@@ -181,6 +182,61 @@ async function guardarPrecios() {
     });
     mensaje(`Precios guardados (${cambios.length})`);
     await verDetalle(seleccionado);
+  } catch (error) {
+    mensaje(error.message, true);
+  }
+}
+
+// ---------- Zonas sin venta (detrás del escenario, etc.) ----------
+let panelBloqueo = null;
+
+function crearPanelBloqueo() {
+  const panel = el("div", "", { id: "bloqueo" });
+  panel.style.cssText = "margin:0 0 14px;padding:10px 12px;border:1px solid #334;border-radius:8px;";
+  panel.append(el("strong", "Zonas sin venta"));
+  panel.append(el("div", "Las zonas marcadas no se pueden comprar y salen en gris oscuro en el estadio 3D.",
+    { className: "ayuda" }));
+  const casillas = el("div");
+  casillas.style.cssText = "display:flex;flex-wrap:wrap;gap:16px;margin:8px 0;";
+  for (const zona of ORDEN_ZONA) {
+    const etiqueta = el("label");
+    etiqueta.style.cssText = "display:flex;gap:6px;align-items:center;";
+    const casilla = el("input", "", { type: "checkbox", value: zona });
+    casilla.dataset.zona = zona;
+    etiqueta.append(casilla, NOMBRE_ZONA[zona]);
+    casillas.append(etiqueta);
+  }
+  const boton = el("button", "Guardar zonas sin venta", { id: "guardar-bloqueo" });
+  boton.addEventListener("click", guardarBloqueo);
+  panel.append(casillas, boton, " ", el("span", "", { id: "bloqueo-resumen" }));
+  return panel;
+}
+
+async function cargarBloqueo(id) {
+  if (!panelBloqueo) {
+    panelBloqueo = crearPanelBloqueo();
+    $("detalle-titulo").after(panelBloqueo);
+  }
+  const datos = await api(`/api/eventos/${id}/escenario`);
+  const marcadas = new Set(datos.zonas_bloqueadas);
+  for (const casilla of panelBloqueo.querySelectorAll("input[type=checkbox]")) {
+    casilla.checked = marcadas.has(casilla.dataset.zona);
+  }
+  const evento = eventos.find((e) => e.id === id);
+  $("bloqueo-resumen").textContent = evento ? `Asientos bloqueados ahora: ${evento.bloqueados}` : "";
+}
+
+async function guardarBloqueo() {
+  if (seleccionado === null) return;
+  const zonas = [...panelBloqueo.querySelectorAll("input[type=checkbox]:checked")].map((c) => c.value);
+  try {
+    const r = await api(`/api/admin/eventos/${seleccionado}/escenario`, {
+      method: "PUT", body: JSON.stringify({ zonas_bloqueadas: zonas }),
+    });
+    let texto = `Zonas sin venta guardadas: ${r.bloqueados_nuevos} asientos bloqueados, ${r.liberados} liberados`;
+    if (r.omitidos > 0) texto += `. ${r.omitidos} ya estaban vendidos o reservados y no se tocan`;
+    mensaje(texto);
+    await cargarEventos();
   } catch (error) {
     mensaje(error.message, true);
   }
