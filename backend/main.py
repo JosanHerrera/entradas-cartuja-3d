@@ -1,3 +1,7 @@
+import io
+
+import segno
+from fastapi import Request, Response
 from fastapi import Depends, FastAPI
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -5,9 +9,11 @@ from datetime import timedelta
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func
 from sqlalchemy.exc import IntegrityError
+import secrets
 
 from fastapi import HTTPException
-from db import Event, Hold, PriceCategory, Seat, SessionLocal, Ticket, ahora
+from db import (Event, Hold, Order, PriceCategory, Seat, SessionLocal,
+                Ticket, ahora)
 
 app = FastAPI(title="Entradas La Cartuja 3D (maqueta no oficial, datos demo)")
 
@@ -143,6 +149,96 @@ def listar_sectores(evento_id: int, db: Session = Depends(get_db)):
         for s, z, n, t in totales
     ]
 
+class PagoIn(BaseModel):
+    session_id: str = Field(min_length=8, max_length=64)
+    asiento_ids: list[int] = Field(min_length=1, max_length=8)
+    email: str = Field(max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+@app.post("/api/eventos/{evento_id}/pagos")
+def pagar(evento_id: int, datos: PagoIn, db: Session = Depends(get_db)):
+    """Pago SIMULADO: no se cobra nada ni se piden datos de tarjeta."""
+    if db.get(Event, evento_id) is None:
+        raise HTTPException(404, "Evento no encontrado")
+    ids = set(datos.asiento_ids)
+
+    # 1. Todos los asientos deben ser una reserva tuya
+    holds = db.scalars(select(Hold).where(
+        Hold.event_id == evento_id, Hold.seat_id.in_(ids),
+        Hold.session_id == datos.session_id)).all()
+    if len(holds) != len(ids):
+        raise HTTPException(409, "No tienes reserva de todos esos asientos")
+    # 2. Y no puede haber caducado
+    if any(h.expires_at <= ahora() for h in holds):
+        raise HTTPException(410, "La reserva ha caducado")
+
+    # 3. Calcular el total con los precios del evento
+    asientos = {s.id: s for s in db.scalars(select(Seat).where(Seat.id.in_(ids)))}
+    precios = {(p.zona, p.nivel): p.precio_centimos
+               for p in db.scalars(select(PriceCategory)
+                                   .where(PriceCategory.event_id == evento_id))}
+    total = sum(precios[(s.zona, s.nivel)] for s in asientos.values())
+
+    # 4. Crear el pedido y una entrada por asiento
+    pedido = Order(event_id=evento_id, email=datos.email, total_centimos=total)
+    db.add(pedido)
+    db.flush()  # así el pedido ya tiene su id
+    pedido_id = pedido.id
+    entradas = []
+    for seat_id in sorted(ids):
+        s = asientos[seat_id]
+        precio = precios[(s.zona, s.nivel)]
+        ticket = Ticket(order_id=pedido_id, event_id=evento_id, seat_id=seat_id,
+                        precio_centimos=precio, qr_token=secrets.token_urlsafe(24))
+        db.add(ticket)
+        entradas.append({
+            "codigo_asiento": s.codigo, "zona": s.zona, "nivel": s.nivel,
+            "sector": s.sector, "fila": s.fila, "numero": s.numero,
+            "precio_centimos": precio, "qr_token": ticket.qr_token,
+        })
+
+    # 5. Las reservas ya no hacen falta
+    db.execute(delete(Hold).where(Hold.event_id == evento_id,
+                                  Hold.seat_id.in_(ids)))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Algún asiento ya está vendido")
+    return {"pedido_id": pedido_id, "total_centimos": total, "entradas": entradas}
+
+
+def _buscar_entrada(db: Session, token: str):
+    fila = db.execute(
+        select(Ticket, Seat, Event)
+        .join(Seat, Ticket.seat_id == Seat.id)
+        .join(Event, Ticket.event_id == Event.id)
+        .where(Ticket.qr_token == token)
+    ).first()
+    if fila is None:
+        raise HTTPException(404, "Entrada no encontrada")
+    return fila
+
+
+@app.get("/api/entradas/{token}")
+def ver_entrada(token: str, db: Session = Depends(get_db)):
+    t, s, e = _buscar_entrada(db, token)
+    return {
+        "evento": e.nombre, "tipo": e.tipo, "fecha": e.fecha.isoformat(),
+        "zona": s.zona, "nivel": s.nivel, "sector": s.sector,
+        "fila": s.fila, "numero": s.numero, "pmr": s.pmr,
+        "precio_centimos": t.precio_centimos, "valida": True,
+        "aviso": "Maqueta no oficial. Entrada de demostración sin validez real.",
+    }
+
+
+@app.get("/api/entradas/{token}/qr.svg")
+def qr_entrada(token: str, request: Request, db: Session = Depends(get_db)):
+    _buscar_entrada(db, token)  # da 404 si el token no existe
+    url = f"{request.base_url}api/entradas/{token}"
+    buf = io.BytesIO()
+    segno.make(url, error="m").save(buf, kind="svg", scale=6, border=2)
+    return Response(content=buf.getvalue(), media_type="image/svg+xml")
 
 from pathlib import Path  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402

@@ -108,6 +108,8 @@ let reserva = null;           // reserva activa: { caduca: Date }
 let intervaloCuenta = null;
 let sectorAbierto = null;     // sector en el que estás dentro
 let reservando = false;       // evita pulsar el botón dos veces seguidas
+let pagando = false;          // lo mismo para el botón de pagar
+let emailEscrito = "";        // el email se conserva aunque se redibuje el cuadro
 
 // ---------- Sectores ----------
 function construirEstadio(sectores) {
@@ -311,7 +313,7 @@ leyenda.innerHTML =
 
 const tooltip = crearCaja("display:none;pointer-events:none;");
 const panel = crearCaja("right:12px;bottom:12px;display:none;min-width:180px;");
-const carrito = crearCaja("right:12px;top:36px;display:none;min-width:240px;");
+const carrito = crearCaja("right:12px;top:36px;display:none;min-width:240px;max-width:280px;");
 const botonVolver = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
 botonVolver.textContent = "← Volver al estadio";
 botonVolver.addEventListener("click", () => salirDelSector(true));
@@ -319,11 +321,26 @@ const botonSector = crearCaja("left:50%;transform:translateX(-50%);top:36px;disp
 botonSector.textContent = "← Volver al sector";
 botonSector.addEventListener("click", salirDeVista);
 
+// Pantalla con las entradas compradas
+const pantallaEntradas = document.createElement("div");
+pantallaEntradas.style.cssText =
+  "position:fixed;inset:0;background:#000d;z-index:5;overflow:auto;padding:24px;display:none;";
+document.body.appendChild(pantallaEntradas);
+
+function cerrarEntradas() {
+  pantallaEntradas.style.display = "none";
+  pantallaEntradas.innerHTML = "";
+}
+
 addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    if (modoVista) salirDeVista();
+    if (pantallaEntradas.style.display === "block") cerrarEntradas();
+    else if (modoVista) salirDeVista();
     else salirDelSector(true);
-  } else if ((e.key === "v" || e.key === "V") && asientoSobre >= 0 && !modoVista) {
+    return;
+  }
+  if (e.target instanceof HTMLInputElement) return;  // escribiendo en un campo: nada de atajos
+  if ((e.key === "v" || e.key === "V") && asientoSobre >= 0 && !modoVista) {
     vistaDesdeAsiento(asientoSobre);
   }
 });
@@ -396,7 +413,11 @@ function actualizarCarrito() {
     return `${a.sector} · Fila ${a.fila} · Asiento ${a.numero} · ${euros(a.precio_centimos)}`;
   });
   const pie = reserva
-    ? `Tiempo restante: <b id="cuenta">${formatoTiempo(reserva.caduca - new Date())}</b>`
+    ? `Tiempo restante: <b id="cuenta">${formatoTiempo(reserva.caduca - new Date())}</b><br>` +
+      `<input id="email" type="email" placeholder="tu@email.com" ` +
+      `style="margin:6px 0;padding:4px;width:100%;box-sizing:border-box"><br>` +
+      `<button id="pagar" style="cursor:pointer;padding:6px 10px">Pagar (simulado)</button>` +
+      `<br><small>No se cobra nada. No escribas datos reales de pago.</small>`
     : `<button id="reservar" style="cursor:pointer;padding:6px 10px;margin-top:4px">Reservar 10 minutos</button>` +
       `<br><a id="vaciar" style="cursor:pointer;text-decoration:underline">Vaciar selección</a>`;
   carrito.innerHTML =
@@ -404,6 +425,13 @@ function actualizarCarrito() {
     `<br><b>Total: ${euros(total)}</b><br>${pie}`;
   carrito.querySelector("#vaciar")?.addEventListener("click", vaciarSeleccion);
   carrito.querySelector("#reservar")?.addEventListener("click", reservar);
+  carrito.querySelector("#pagar")?.addEventListener("click", pagar);
+  const campoEmail = carrito.querySelector("#email");
+  if (campoEmail) {
+    campoEmail.value = emailEscrito;
+    campoEmail.addEventListener("input", () => { emailEscrito = campoEmail.value; });
+    campoEmail.addEventListener("keydown", (e) => { if (e.key === "Enter") pagar(); });
+  }
   carrito.style.display = "block";
 }
 
@@ -465,6 +493,70 @@ async function expirarReserva() {
   avisar("La reserva ha caducado");
   actualizarCarrito();
   await refrescarSector();
+}
+
+// ---------- Pago simulado y entradas ----------
+async function pagar() {
+  if (!reserva || pagando) return;
+  const email = emailEscrito.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    avisar("Escribe un email válido");
+    return;
+  }
+  pagando = true;
+  try {
+    const respuesta = await fetch(`/api/eventos/${EVENTO_ID}/pagos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: SESION, asiento_ids: [...seleccion.keys()], email }),
+    });
+    if (respuesta.status === 410) {
+      await expirarReserva();
+      return;
+    }
+    if (!respuesta.ok) {
+      avisar("No se pudo completar el pago");
+      return;
+    }
+    const pedido = await respuesta.json();
+    clearInterval(intervaloCuenta);
+    reserva = null;
+    seleccion.clear();
+    actualizarCarrito();
+    await refrescarSector();  // los asientos pagados pasan a gris
+    mostrarEntradas(pedido);
+  } catch (error) {
+    console.error(error);
+    avisar("No se pudo conectar con el servidor");
+  } finally {
+    pagando = false;
+  }
+}
+
+function mostrarEntradas(pedido) {
+  const tarjetas = pedido.entradas.map((t) => `
+    <div style="background:#111a33;border-radius:12px;padding:16px;width:210px;text-align:center">
+      <a href="/api/entradas/${t.qr_token}" target="_blank" rel="noopener">
+        <img src="/api/entradas/${t.qr_token}/qr.svg" alt="QR de la entrada" width="170" height="170"
+             style="background:#fff;padding:6px;border-radius:8px">
+      </a>
+      <div style="margin-top:8px;line-height:1.6">
+        <b>${ZONAS[t.zona].nombre}</b> · ${t.nivel.replace("_", " ")}<br>
+        Sector ${t.sector}<br>Fila ${t.fila} · Asiento ${t.numero}<br>${euros(t.precio_centimos)}<br>
+        <a href="/api/entradas/${t.qr_token}/qr.svg" download="entrada-${t.codigo_asiento}.svg"
+           style="color:#7fd1ff">Descargar QR</a>
+      </div>
+    </div>`).join("");
+  pantallaEntradas.innerHTML = `
+    <div style="max-width:960px;margin:0 auto;color:#fff;font-family:system-ui,sans-serif">
+      <h2 style="margin-top:32px">¡Compra simulada completada!</h2>
+      <p>Pedido #${pedido.pedido_id} · Total ${euros(pedido.total_centimos)}<br>
+      <small>Maqueta no oficial. Entradas de demostración sin validez real.</small></p>
+      <div style="display:flex;flex-wrap:wrap;gap:16px">${tarjetas}</div>
+      <button id="cerrar-entradas" style="cursor:pointer;padding:8px 14px;margin:24px 0">Cerrar</button>
+    </div>`;
+  pantallaEntradas.querySelector("#cerrar-entradas").addEventListener("click", cerrarEntradas);
+  pantallaEntradas.style.display = "block";
 }
 
 // ---------- Ratón: hover, clic y doble clic ----------
