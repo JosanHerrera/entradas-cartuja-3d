@@ -109,3 +109,24 @@ def test_endpoint(client, sala):
     assert {"entendido", "exacto", "relajado", "explicacion", "propuestas"} <= set(r.json())
     assert client.get("/api/eventos/1/buscar", params={"q": "  "}).status_code == 422
     assert client.get("/api/eventos/999/buscar", params={"q": "2 juntas"}).status_code == 404
+
+    
+
+def test_texto_en_plural_correcto(sala):
+    r = hacer("2 juntas en gol norte hasta 120 euros")
+    assert "3 opciones libres que cumplen" in r["explicacion"]
+
+
+def test_explica_a_que_zona_cambia(sala):
+    r = hacer("4 juntas, preferencia, grada baja, hasta 100 euros")
+    assert r["relajado"] == ["zona", "precio"]  # cambiar la zona cuesta menos que cambiar la grada
+    assert "cambia la zona (te la propongo en Gol Norte)" in r["explicacion"]
+
+
+def test_explicacion_de_cambio_de_grada():
+    from busqueda import _explicar
+
+    asiento = dict(zona="preferencia", nivel="alta_superior", precio_centimos=8500)
+    texto = _explicar(interpretar("4 juntas preferencia grada baja"), {"nivel"},
+                      [dict(asientos=[asiento])], False)
+    assert "cambia la grada (te la propongo en grada alta superior)" in texto

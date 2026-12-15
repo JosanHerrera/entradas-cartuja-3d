@@ -159,6 +159,11 @@ def _entendido(c):
     return "Busco " + ", ".join(partes)
 
 
+NOMBRE_NIVEL = {"baja_nueva": "grada baja nueva", "baja_antigua": "grada baja antigua",
+                "media": "grada media", "alta_inferior": "grada alta inferior",
+                "alta_superior": "grada alta superior"}
+
+
 def _explicar(c, relajar, propuestas, hay_pmr):
     if not propuestas:
         if c.accesible and not hay_pmr:
@@ -167,18 +172,25 @@ def _explicar(c, relajar, propuestas, hay_pmr):
                 "ni siquiera relajando las condiciones.")
     n = len(propuestas)
     if not relajar:
-        return (f"He encontrado {n} opción{'es' if n > 1 else ''} libre{'s' if n > 1 else ''} "
-                "que cumple" + ("n" if n > 1 else "") + " todo lo que pediste.")
+        if n == 1:
+            return "He encontrado 1 opción libre que cumple todo lo que pediste."
+        return f"He encontrado {n} opciones libres que cumplen todo lo que pediste."
+    asientos = [a for p in propuestas for a in p["asientos"]]
+    zonas = list(dict.fromkeys(NOMBRE_ZONA[a["zona"]] for a in asientos))
+    niveles = list(dict.fromkeys(NOMBRE_NIVEL[a["nivel"]] for a in asientos))
     frases = []
-    if "zona" in relajar: frases.append("en otra zona")
-    if "nivel" in relajar: frases.append("en otra grada")
-    if "juntas" in relajar: frases.append("sin que estén todos juntos")
+    if "zona" in relajar:
+        frases.append("cambia la zona (te la propongo en " + " o ".join(zonas) + ")")
+    if "nivel" in relajar:
+        frases.append("cambia la grada (te la propongo en " + " o ".join(niveles) + ")")
+    if "juntas" in relajar:
+        frases.append("no están todos juntos")
     if "precio" in relajar:
         mas_caro = max(a["precio_centimos"] for a in propuestas[0]["asientos"])
-        frases.append(f"a {euros(mas_caro)} por entrada, "
+        frases.append(f"cuesta {euros(mas_caro)} por entrada, "
                       f"{euros(mas_caro - c.precio_max_centimos)} por encima de tu límite")
     return ("No hay asientos libres que cumplan todo lo que pediste. "
-            "La opción más cercana es " + "; ".join(frases) + ".")
+            "La opción más cercana: " + "; ".join(frases) + ".")
 
 
 def buscar(s, evento_id: int, c: Criterios) -> dict:
