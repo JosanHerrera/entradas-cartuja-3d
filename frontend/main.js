@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, traducirPagina } from "/i18n.js";
+import { prepararFotos, fotoMasCercana, cargarFoto, mostrarFoto, ocultarFoto } from "/vistas360.js";
 traducirPagina();  // título, idioma de la página y aviso fijo
 
 // El evento sale de la dirección: /?evento=2. Si no hay ninguno, el 1
@@ -120,6 +121,9 @@ let sectorAbierto = null;     // sector en el que estás dentro
 let reservando = false;       // evita pulsar el botón dos veces seguidas
 let pagando = false;          // lo mismo para el botón de pagar
 let emailEscrito = "";        // el email se conserva aunque se redibuje el cuadro
+let tipoEvento = null;        // "futbol" o "concierto" (las fotos realistas solo existen de fútbol)
+let fotoActual = null;        // foto 360° del asiento desde el que miras (null = vista 3D de siempre)
+let numeroFoto = 0;           // para ignorar fotos que llegan tarde, cuando ya saliste de la vista
 
 // ---------- Sectores ----------
 function construirEstadio(sectores) {
@@ -277,6 +281,32 @@ function vistaDesdeAsiento(i) {
   botonVolver.style.display = "none";
   botonSector.style.display = "block";
   destino = { target: new THREE.Vector3(0, 0, 0), pos: ojos };  // primero mira al centro del campo
+  pedirFoto();
+}
+
+// Busca la foto realista del asiento de muestra más cercano y la va cargando mientras viajas al asiento
+function pedirFoto() {
+  fotoActual = null;
+  const miNumero = ++numeroFoto;
+  const d = sectorAbierto?.userData.datos;
+  if (!d || tipoEvento !== "futbol") return;
+  const hermanos = mallasSector
+    .map((m) => m.userData.datos)
+    .filter((x) => x.zona === d.zona && x.nivel === d.nivel)
+    .map((x) => x.sector)
+    .sort((a, b) => a.localeCompare(b));
+  const archivo = fotoMasCercana(d.zona, d.nivel, hermanos.indexOf(d.sector));
+  if (!archivo) return;
+  cargarFoto(archivo).then((textura) => {
+    if (miNumero !== numeroFoto || !modoVista) return;
+    fotoActual = textura;
+    if (miradaLibre) activarFoto();  // si ya llegaste, se cambia ahora
+  }).catch((error) => console.warn("Sin foto realista, se queda la vista 3D", error));
+}
+
+function activarFoto() {
+  mostrarFoto(escena, camara, fotoActual);
+  notaFoto.style.display = "block";
 }
 
 // Al llegar al asiento, la cabeza empieza mirando al campo y ya puedes girarla
@@ -286,9 +316,14 @@ function iniciarMiradaLibre() {
   yaw = e.y;
   pitch = e.x;
   miradaLibre = true;
+  if (fotoActual) activarFoto();
 }
 
 function salirDeVista() {
+  numeroFoto++;
+  fotoActual = null;
+  ocultarFoto(escena);
+  notaFoto.style.display = "none";
   modoVista = false;
   miradaLibre = false;
   controles.enabled = true;
@@ -359,12 +394,19 @@ botonVista.addEventListener("click", () => {
   if (asientoTocado >= 0 && asientoTocadoMalla === asientosMalla && !modoVista) vistaDesdeAsiento(asientoTocado);
 });
 
+// Aviso honesto: la foto es del asiento de muestra más cercano, no del asiento exacto
+const notaFoto = crearCaja("left:50%;transform:translateX(-50%);top:84px;display:none;max-width:320px;text-align:center;");
+notaFoto.innerHTML = document.documentElement.lang === "en"
+  ? "<small>Approximate realistic view: photo from the nearest sample seat</small>"
+  : "<small>Vista realista aproximada: foto del asiento de muestra más cercano</small>";
+
 // Pantallas estrechas (móvil en vertical): cada cuadro en su sitio para que no se apilen
 if (innerWidth < 700) {
   const columna = { left: "12px", transform: "none" };
   Object.assign(botonVolver.style, columna, { top: "92px" });
   Object.assign(botonSector.style, columna, { top: "92px" });
   Object.assign(botonVista.style, columna, { top: "136px" });
+  Object.assign(notaFoto.style, columna, { top: "136px", maxWidth: "260px", textAlign: "left" });
   Object.assign(carrito.style, {
     left: "12px", right: "12px", top: "auto", bottom: "100px", maxWidth: "none",
     maxHeight: "30vh", overflowY: "auto", fontSize: "12px", lineHeight: "1.4",
@@ -376,6 +418,8 @@ const selectorEvento = crearCaja("left:12px;top:36px;");
 try {
   const respuestaEventos = await fetch("/api/eventos");
   const eventos = await respuestaEventos.json();
+  tipoEvento = (eventos.find((e) => e.id === EVENTO_ID) || {}).tipo || null;
+  await prepararFotos(tipoEvento);
   const opciones = eventos
     .map((e) => `<option value="${e.id}"${e.id === EVENTO_ID ? " selected" : ""}>${nombreEvento(e.nombre)}</option>`)
     .join("");

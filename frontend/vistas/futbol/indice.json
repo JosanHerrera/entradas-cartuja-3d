@@ -1,0 +1,492 @@
+{
+ "ancho": 2048,
+ "alto": 1024,
+ "vistas": [
+  {
+   "zona": "preferencia",
+   "nivel": "baja_nueva",
+   "sector": "PRE-102",
+   "indice_sector": 1,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "preferencia_baja_nueva_01.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "baja_nueva",
+   "sector": "PRE-105",
+   "indice_sector": 4,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "preferencia_baja_nueva_04.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "baja_nueva",
+   "sector": "PRE-108",
+   "indice_sector": 7,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "preferencia_baja_nueva_07.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "baja_antigua",
+   "sector": "PRE-122",
+   "indice_sector": 1,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "preferencia_baja_antigua_01.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "baja_antigua",
+   "sector": "PRE-125",
+   "indice_sector": 4,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "preferencia_baja_antigua_04.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "baja_antigua",
+   "sector": "PRE-128",
+   "indice_sector": 7,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "preferencia_baja_antigua_07.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "media",
+   "sector": "PRE-203",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "preferencia_media_02.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "media",
+   "sector": "PRE-207",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "preferencia_media_06.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "media",
+   "sector": "PRE-210",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "preferencia_media_09.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "alta_inferior",
+   "sector": "PRE-403",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "preferencia_alta_inferior_02.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "alta_inferior",
+   "sector": "PRE-407",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "preferencia_alta_inferior_06.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "alta_inferior",
+   "sector": "PRE-410",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "preferencia_alta_inferior_09.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "alta_superior",
+   "sector": "PRE-503",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "preferencia_alta_superior_02.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "alta_superior",
+   "sector": "PRE-507",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "preferencia_alta_superior_06.jpg"
+  },
+  {
+   "zona": "preferencia",
+   "nivel": "alta_superior",
+   "sector": "PRE-510",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "preferencia_alta_superior_09.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "baja_nueva",
+   "sector": "FON-102",
+   "indice_sector": 1,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "fondo_baja_nueva_01.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "baja_nueva",
+   "sector": "FON-105",
+   "indice_sector": 4,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "fondo_baja_nueva_04.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "baja_nueva",
+   "sector": "FON-108",
+   "indice_sector": 7,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "fondo_baja_nueva_07.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "baja_antigua",
+   "sector": "FON-122",
+   "indice_sector": 1,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "fondo_baja_antigua_01.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "baja_antigua",
+   "sector": "FON-125",
+   "indice_sector": 4,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "fondo_baja_antigua_04.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "baja_antigua",
+   "sector": "FON-128",
+   "indice_sector": 7,
+   "sectores_en_nivel": 9,
+   "fila": 9,
+   "archivo": "fondo_baja_antigua_07.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "media",
+   "sector": "FON-203",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "fondo_media_02.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "media",
+   "sector": "FON-207",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "fondo_media_06.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "media",
+   "sector": "FON-210",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "fondo_media_09.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "alta_inferior",
+   "sector": "FON-403",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "fondo_alta_inferior_02.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "alta_inferior",
+   "sector": "FON-407",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "fondo_alta_inferior_06.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "alta_inferior",
+   "sector": "FON-410",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "fondo_alta_inferior_09.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "alta_superior",
+   "sector": "FON-503",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "fondo_alta_superior_02.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "alta_superior",
+   "sector": "FON-507",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "fondo_alta_superior_06.jpg"
+  },
+  {
+   "zona": "fondo",
+   "nivel": "alta_superior",
+   "sector": "FON-510",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "fondo_alta_superior_09.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "baja_nueva",
+   "sector": "GNO-102",
+   "indice_sector": 1,
+   "sectores_en_nivel": 9,
+   "fila": 17,
+   "archivo": "gol_norte_baja_nueva_01.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "baja_nueva",
+   "sector": "GNO-105",
+   "indice_sector": 4,
+   "sectores_en_nivel": 9,
+   "fila": 17,
+   "archivo": "gol_norte_baja_nueva_04.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "baja_nueva",
+   "sector": "GNO-108",
+   "indice_sector": 7,
+   "sectores_en_nivel": 9,
+   "fila": 17,
+   "archivo": "gol_norte_baja_nueva_07.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "media",
+   "sector": "GNO-203",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "gol_norte_media_02.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "media",
+   "sector": "GNO-207",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "gol_norte_media_06.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "media",
+   "sector": "GNO-210",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "gol_norte_media_09.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "alta_inferior",
+   "sector": "GNO-403",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_norte_alta_inferior_02.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "alta_inferior",
+   "sector": "GNO-407",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_norte_alta_inferior_06.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "alta_inferior",
+   "sector": "GNO-410",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_norte_alta_inferior_09.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "alta_superior",
+   "sector": "GNO-503",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_norte_alta_superior_02.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "alta_superior",
+   "sector": "GNO-507",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_norte_alta_superior_06.jpg"
+  },
+  {
+   "zona": "gol_norte",
+   "nivel": "alta_superior",
+   "sector": "GNO-510",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_norte_alta_superior_09.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "baja_nueva",
+   "sector": "GSU-102",
+   "indice_sector": 1,
+   "sectores_en_nivel": 9,
+   "fila": 17,
+   "archivo": "gol_sur_baja_nueva_01.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "baja_nueva",
+   "sector": "GSU-105",
+   "indice_sector": 4,
+   "sectores_en_nivel": 9,
+   "fila": 17,
+   "archivo": "gol_sur_baja_nueva_04.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "baja_nueva",
+   "sector": "GSU-108",
+   "indice_sector": 7,
+   "sectores_en_nivel": 9,
+   "fila": 17,
+   "archivo": "gol_sur_baja_nueva_07.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "media",
+   "sector": "GSU-203",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "gol_sur_media_02.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "media",
+   "sector": "GSU-207",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "gol_sur_media_06.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "media",
+   "sector": "GSU-210",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 13,
+   "archivo": "gol_sur_media_09.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "alta_inferior",
+   "sector": "GSU-403",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_sur_alta_inferior_02.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "alta_inferior",
+   "sector": "GSU-407",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_sur_alta_inferior_06.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "alta_inferior",
+   "sector": "GSU-410",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_sur_alta_inferior_09.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "alta_superior",
+   "sector": "GSU-503",
+   "indice_sector": 2,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_sur_alta_superior_02.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "alta_superior",
+   "sector": "GSU-507",
+   "indice_sector": 6,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_sur_alta_superior_06.jpg"
+  },
+  {
+   "zona": "gol_sur",
+   "nivel": "alta_superior",
+   "sector": "GSU-510",
+   "indice_sector": 9,
+   "sectores_en_nivel": 12,
+   "fila": 11,
+   "archivo": "gol_sur_alta_superior_09.jpg"
+  }
+ ]
+}
