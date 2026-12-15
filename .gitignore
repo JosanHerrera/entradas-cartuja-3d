@@ -4,3 +4,4 @@ __pycache__/
 .env
 node_modules/
 *.blend1blender/salida/
+blender/salida/
