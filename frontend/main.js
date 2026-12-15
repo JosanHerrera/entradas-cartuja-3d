@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-const EVENTO_ID = 1;
+// El evento sale de la dirección: /?evento=2. Si no hay ninguno, el 1
+const EVENTO_ID = Number(new URLSearchParams(location.search).get("evento")) || 1;
 const MAX_ASIENTOS = 8;  // el mismo límite que la API
 const TEXTO_AVISO = "Maqueta no oficial. Datos de demostración.";
 
@@ -320,6 +321,29 @@ botonVolver.addEventListener("click", () => salirDelSector(true));
 const botonSector = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
 botonSector.textContent = "← Volver al sector";
 botonSector.addEventListener("click", salirDeVista);
+
+// Selector de evento (arriba a la izquierda)
+const selectorEvento = crearCaja("left:12px;top:36px;");
+try {
+  const respuestaEventos = await fetch("/api/eventos");
+  const eventos = await respuestaEventos.json();
+  const opciones = eventos
+    .map((e) => `<option value="${e.id}"${e.id === EVENTO_ID ? " selected" : ""}>${e.nombre}</option>`)
+    .join("");
+  selectorEvento.innerHTML = `<select id="evento" style="padding:4px">${opciones}</select>`;
+  const lista = selectorEvento.querySelector("#evento");
+  lista.addEventListener("change", () => {
+    if (reserva) {
+      avisar("Paga o espera a que caduque tu reserva antes de cambiar de evento");
+      lista.value = String(EVENTO_ID);
+      return;
+    }
+    location.search = `?evento=${lista.value}`;
+  });
+} catch (error) {
+  console.error(error);
+  selectorEvento.style.display = "none";
+}
 
 // Pantalla con las entradas compradas
 const pantallaEntradas = document.createElement("div");
