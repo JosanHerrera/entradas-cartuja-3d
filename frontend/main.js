@@ -40,6 +40,20 @@ const COLORES_ASIENTO = { libre: 0x2ecc71, reservado: 0xf1c40f, vendido: 0x7f8c8
 const COLOR_ELEGIDO = 0x00d4ff;
 const VISTA_GENERAL = new THREE.Vector3(0, 190, 260);
 
+// Identificador de tu navegador para las reservas (uno por pestaña)
+const SESION = (() => {
+  try {
+    let s = sessionStorage.getItem("sesion");
+    if (!s) {
+      s = crypto.randomUUID();
+      sessionStorage.setItem("sesion", s);
+    }
+    return s;
+  } catch {
+    return crypto.randomUUID();
+  }
+})();
+
 const escena = new THREE.Scene();
 escena.background = new THREE.Color(0x0b1020);
 
@@ -72,12 +86,16 @@ campo.rotation.x = -Math.PI / 2;
 escena.add(campo);
 
 // ---------- Estado ----------
-const mallasSector = [];   // los sectores, para saber cuál toca el ratón
+const mallasSector = [];      // los sectores, para saber cuál toca el ratón
 const seleccion = new Map();  // asientos elegidos: id -> asiento
-let sobre = null;          // sector bajo el ratón
-let elegido = null;        // sector seleccionado con un clic
-let asientosMalla = null;  // asientos dibujados del sector abierto
-let destino = null;        // hacia dónde se mueve la cámara
+let sobre = null;             // sector bajo el ratón
+let elegido = null;           // sector seleccionado con un clic
+let asientosMalla = null;     // asientos dibujados del sector abierto
+let destino = null;           // hacia dónde se mueve la cámara
+let reserva = null;           // reserva activa: { caduca: Date }
+let intervaloCuenta = null;
+let sectorAbierto = null;     // sector en el que estás dentro
+let reservando = false;       // evita pulsar el botón dos veces seguidas
 
 // ---------- Sectores ----------
 function construirEstadio(sectores) {
@@ -157,6 +175,7 @@ function dibujarAsientos(malla, asientos) {
 
 async function entrarEnSector(malla) {
   salirDelSector(false);
+  sectorAbierto = malla;
   const d = malla.userData.datos;
   const respuesta = await fetch(`/api/eventos/${EVENTO_ID}/sectores/${d.sector}/asientos`);
   if (!respuesta.ok) return;
@@ -184,6 +203,7 @@ function salirDelSector(volverAVistaGeneral) {
     asientosMalla = null;
   }
   botonVolver.style.display = "none";
+  sectorAbierto = null;
   if (volverAVistaGeneral) {
     destino = { target: new THREE.Vector3(0, 0, 0), pos: VISTA_GENERAL.clone() };
   }
@@ -240,6 +260,10 @@ function pintarAsientos() {
 }
 
 function alternarAsiento(i) {
+  if (reserva) {
+    avisar("Tienes una reserva activa");
+    return;
+  }
   const a = asientosMalla.userData.asientos[i];
   if (a.estado !== "libre") {
     avisar("Ese asiento no está libre");
@@ -264,6 +288,11 @@ function vaciarSeleccion() {
   actualizarCarrito();
 }
 
+const formatoTiempo = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+};
+
 function actualizarCarrito() {
   if (seleccion.size === 0) {
     carrito.style.display = "none";
@@ -274,12 +303,76 @@ function actualizarCarrito() {
     total += a.precio_centimos;
     return `${a.sector} · Fila ${a.fila} · Asiento ${a.numero} · ${euros(a.precio_centimos)}`;
   });
+  const pie = reserva
+    ? `Tiempo restante: <b id="cuenta">${formatoTiempo(reserva.caduca - new Date())}</b>`
+    : `<button id="reservar" style="cursor:pointer;padding:6px 10px;margin-top:4px">Reservar 10 minutos</button>` +
+      `<br><a id="vaciar" style="cursor:pointer;text-decoration:underline">Vaciar selección</a>`;
   carrito.innerHTML =
-    `<b>Tu selección (${seleccion.size}/${MAX_ASIENTOS})</b><br>${lineas.join("<br>")}` +
-    `<br><b>Total: ${euros(total)}</b><br>` +
-    `<a id="vaciar" style="cursor:pointer;text-decoration:underline">Vaciar selección</a>`;
-  carrito.querySelector("#vaciar").addEventListener("click", vaciarSeleccion);
+    `<b>${reserva ? "Tu reserva" : "Tu selección"} (${seleccion.size}/${MAX_ASIENTOS})</b><br>${lineas.join("<br>")}` +
+    `<br><b>Total: ${euros(total)}</b><br>${pie}`;
+  carrito.querySelector("#vaciar")?.addEventListener("click", vaciarSeleccion);
+  carrito.querySelector("#reservar")?.addEventListener("click", reservar);
   carrito.style.display = "block";
+}
+
+// ---------- Reserva con cuenta atrás ----------
+async function refrescarSector() {
+  const malla = sectorAbierto;
+  if (malla) await entrarEnSector(malla);  // vuelve a pedir los estados a la API
+}
+
+async function reservar() {
+  if (seleccion.size === 0 || reserva || reservando) return;
+  reservando = true;
+  try {
+    const respuesta = await fetch(`/api/eventos/${EVENTO_ID}/reservas`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: SESION, asiento_ids: [...seleccion.keys()] }),
+    });
+    if (respuesta.status === 409) {
+      avisar("Alguien reservó antes algún asiento. Elige otros");
+      vaciarSeleccion();
+      await refrescarSector();
+      return;
+    }
+    if (!respuesta.ok) {
+      avisar("No se pudo reservar. Inténtalo de nuevo");
+      return;
+    }
+    const datos = await respuesta.json();
+    reserva = { caduca: new Date(datos.caduca + "Z") };  // la API da hora UTC
+    iniciarCuentaAtras();
+    actualizarCarrito();
+    await refrescarSector();
+  } catch (error) {
+    console.error(error);
+    avisar("No se pudo conectar con el servidor");
+  } finally {
+    reservando = false;
+  }
+}
+
+function iniciarCuentaAtras() {
+  clearInterval(intervaloCuenta);
+  intervaloCuenta = setInterval(() => {
+    const resto = reserva.caduca - new Date();
+    if (resto <= 0) {
+      expirarReserva();
+      return;
+    }
+    const cuenta = document.getElementById("cuenta");
+    if (cuenta) cuenta.textContent = formatoTiempo(resto);
+  }, 1000);
+}
+
+async function expirarReserva() {
+  clearInterval(intervaloCuenta);
+  reserva = null;
+  seleccion.clear();
+  avisar("La reserva ha caducado");
+  actualizarCarrito();
+  await refrescarSector();
 }
 
 // ---------- Ratón: hover, clic y doble clic ----------
