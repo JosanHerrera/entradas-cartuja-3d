@@ -11,6 +11,7 @@ from datetime import timedelta
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func
 from sqlalchemy.exc import IntegrityError
+from admin import router as admin_router
 import secrets
 
 from fastapi import HTTPException
@@ -253,6 +254,11 @@ def buscar_asientos(evento_id: int, q: str = ""):
         if s.get(Event, evento_id) is None:
             raise HTTPException(404, "Evento no encontrado")
         return buscar(s, evento_id, interpretar(q))
+    
+
+app.include_router(admin_router)
+
+
 
 app.mount("/", StaticFiles(
     directory=Path(__file__).resolve().parent.parent / "frontend",
