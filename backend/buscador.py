@@ -32,12 +32,12 @@ ZONAS = [
 ]
 NIVELES = [
     (["baja_nueva", "baja_antigua"], r"\b(?:grada baja|baja|bajas|abajo|primera grada)\b"),
-    (["media"], r"\b(?:media|intermedia|grada media)\b"),
+    (["media"], r"\b(?:media|intermedia|grada media|(?:nivel|grada|anillo|piso) medio)\b"),
     (["alta_inferior", "alta_superior"], r"\b(?:grada alta|alta|altas|arriba)\b"),
 ]
 JUNTAS = r"\b(?:junt[oa]s?|seguid[oa]s?|al lado|contiguas?|contiguos|pegad[oa]s?)\b"
-CENTRADA = r"\b(?:centrad[oa]s?|centro|medio|en el medio)\b"
-CERCA = r"\b(?:cerca del campo|cerca del cesped|cerca del terreno|pegado al campo)\b"
+CENTRADA = r"\b(?:centrad[oa]s?|centro|en el medio|medio campo)\b"
+CERCA = (r"\b(?:cerca (?:\w+ ){0,3}?(?:campo|cesped|terreno)|pegad[oa]s? al campo|lo mas cerca)\b")
 BARATO = r"\b(?:barat[oa]s?|economic[oa]s?|lo mas barato|lo mas economico)\b"
 ACCESIBLE = (r"\b(?:silla de ruedas|pmr|accesibles?|movilidad reducida|"
              r"minusvalia|discapacidad)\b")
