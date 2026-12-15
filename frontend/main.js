@@ -777,6 +777,60 @@ render.domElement.addEventListener("wheel", (e) => {
   camara.position.copy(controles.target).add(desplazamiento);
 }, { passive: false });
 
+
+// Pellizco con dos dedos: hace el mismo zoom que la rueda del ratón
+function aplicarZoom(paso) {
+  if (modoVista) {
+    if (miradaLibre) {
+      camara.fov = THREE.MathUtils.clamp(camara.fov * paso, 20, 90);
+      camara.updateProjectionMatrix();
+    }
+    return;
+  }
+  const desplazamiento = camara.position.clone().sub(controles.target);
+  desplazamiento.setLength(
+    THREE.MathUtils.clamp(desplazamiento.length() * paso, controles.minDistance, controles.maxDistance)
+  );
+  camara.position.copy(controles.target).add(desplazamiento);
+}
+
+const dedos = new Map();  // dedos que tocan ahora la pantalla: id -> [x, y]
+let distanciaDedos = 0;
+let huboPellizco = false;
+
+// Estos oyentes van en fase de captura: se ejecutan antes que los de girar y tocar
+render.domElement.addEventListener("pointerdown", (e) => {
+  dedos.set(e.pointerId, [e.clientX, e.clientY]);
+  distanciaDedos = 0;
+  if (dedos.size >= 2) huboPellizco = true;
+}, true);
+
+render.domElement.addEventListener("pointermove", (e) => {
+  if (!dedos.has(e.pointerId)) return;
+  dedos.set(e.pointerId, [e.clientX, e.clientY]);
+  if (dedos.size < 2) return;
+  e.stopImmediatePropagation();  // con dos dedos no se gira la cabeza
+  const [a, b] = [...dedos.values()];
+  const distancia = Math.hypot(a[0] - b[0], a[1] - b[1]);
+  if (distanciaDedos > 0 && distancia > 0) {
+    aplicarZoom(THREE.MathUtils.clamp(distanciaDedos / distancia, 0.9, 1.1));
+  }
+  distanciaDedos = distancia;
+}, true);
+
+function soltarDedo(e) {
+  dedos.delete(e.pointerId);
+  distanciaDedos = 0;
+  if (huboPellizco) {
+    e.stopImmediatePropagation();  // levantar los dedos tras pellizcar no cuenta como un toque
+    arrastrando = false;
+    inicio = null;
+    if (dedos.size === 0) huboPellizco = false;
+  }
+}
+render.domElement.addEventListener("pointerup", soltarDedo, true);
+render.domElement.addEventListener("pointercancel", soltarDedo, true);
+
 addEventListener("resize", () => {
   camara.aspect = innerWidth / innerHeight;
   FOV_NORMAL = fovParaPantalla();
