@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 
 from db import Event, Hold, Order, PriceCategory, Seat, SessionLocal, Ticket, ahora
+from escenario import ORGANIZADOR, ZONAS_TRAS_EL_ESCENARIO, bloquear_zonas
 
 CLAVE_ADMIN = os.environ.get("ADMIN_TOKEN", "admin-demo")
 
@@ -38,6 +39,10 @@ class PrecioIn(BaseModel):
     zona: str
     nivel: str
     precio_centimos: int = Field(ge=100, le=1_000_000)
+
+
+class EscenarioIn(BaseModel):
+    zonas_bloqueadas: list[str] = Field(max_length=4)
 
 
 class PreciosIn(BaseModel):
@@ -65,11 +70,13 @@ def _contar(s, tabla, evento_id, *condiciones):
 
 def _resumen(s, e, total_asientos):
     vendidos = _contar(s, Ticket, e.id)
-    reservados = _contar(s, Hold, e.id, Hold.expires_at > ahora())
+    reservados = _contar(s, Hold, e.id, Hold.expires_at > ahora(), Hold.session_id != ORGANIZADOR)
+    bloqueados = _contar(s, Hold, e.id, Hold.session_id == ORGANIZADOR)
     ingresos = s.scalar(select(func.sum(Ticket.precio_centimos)).where(Ticket.event_id == e.id)) or 0
     return {"id": e.id, "nombre": e.nombre, "tipo": e.tipo, "fecha": str(e.fecha), "activo": e.activo,
             "total_asientos": total_asientos, "vendidos": vendidos, "reservados": reservados,
-            "libres": total_asientos - vendidos - reservados, "ingresos_centimos": ingresos}
+            "bloqueados": bloqueados, "libres": total_asientos - vendidos - reservados - bloqueados,
+            "ingresos_centimos": ingresos}
 
 
 def _evento_o_404(s, evento_id):
@@ -102,6 +109,8 @@ def crear_evento(datos: EventoIn):
         for c in categorias:
             s.add(PriceCategory(event_id=e.id, zona=c.zona, nivel=c.nivel,
                                 precio_centimos=round(c.precio_centimos * datos.multiplicador)))
+        if datos.tipo == "concierto":  # detrás del escenario no se vende
+            bloquear_zonas(s, e.id, ZONAS_TRAS_EL_ESCENARIO)
         s.commit()
         return _resumen(s, e, s.scalar(select(func.count(Seat.id))))
 
@@ -142,23 +151,43 @@ def ver_ocupacion(evento_id: int):
             .join(Ticket, Ticket.seat_id == Seat.id).where(Ticket.event_id == evento_id).group_by(*clave))}
         reservados = {(z, n): c for z, n, c in s.execute(
             select(*clave, func.count()).join(Hold, Hold.seat_id == Seat.id)
-            .where(Hold.event_id == evento_id, Hold.expires_at > ahora()).group_by(*clave))}
+            .where(Hold.event_id == evento_id, Hold.expires_at > ahora(), Hold.session_id != ORGANIZADOR)
+            .group_by(*clave))}
+        bloqueados = {(z, n): c for z, n, c in s.execute(
+            select(*clave, func.count()).join(Hold, Hold.seat_id == Seat.id)
+            .where(Hold.event_id == evento_id, Hold.session_id == ORGANIZADOR).group_by(*clave))}
         salida = []
         for (zona, nivel), total in sorted(totales.items()):
             v, ingresos = vendidos.get((zona, nivel), (0, 0))
             r = reservados.get((zona, nivel), 0)
+            b = bloqueados.get((zona, nivel), 0)
             salida.append({"zona": zona, "nivel": nivel, "total": total, "vendidos": v,
-                           "reservados": r, "libres": total - v - r, "ingresos_centimos": ingresos})
+                           "reservados": r, "bloqueados": b, "libres": total - v - r - b,
+                           "ingresos_centimos": ingresos})
         return salida
 
 
 @router.post("/eventos/{evento_id}/reiniciar")
 def reiniciar_evento(evento_id: int):
-    """Borra compras y reservas de ESTE evento (para volver a probar la demo)."""
+    """Borra compras y reservas de clientes de ESTE evento. Los bloqueos del organizador se mantienen."""
     with SessionLocal() as s:
         _evento_o_404(s, evento_id)
         entradas = s.execute(delete(Ticket).where(Ticket.event_id == evento_id)).rowcount
         pedidos = s.execute(delete(Order).where(Order.event_id == evento_id)).rowcount
-        reservas = s.execute(delete(Hold).where(Hold.event_id == evento_id)).rowcount
+        reservas = s.execute(delete(Hold).where(
+            Hold.event_id == evento_id, Hold.session_id != ORGANIZADOR)).rowcount
         s.commit()
     return {"entradas": entradas, "pedidos": pedidos, "reservas": reservas}
+
+
+@router.put("/eventos/{evento_id}/escenario")
+def configurar_escenario(evento_id: int, datos: EscenarioIn):
+    """Elige qué zonas NO se venden (por ejemplo, la de detrás del escenario)."""
+    with SessionLocal() as s:
+        _evento_o_404(s, evento_id)
+        try:
+            resultado = bloquear_zonas(s, evento_id, datos.zonas_bloqueadas)
+        except ValueError as error:
+            raise HTTPException(422, str(error))
+        s.commit()
+        return resultado

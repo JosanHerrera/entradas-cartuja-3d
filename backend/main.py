@@ -11,6 +11,7 @@ from datetime import timedelta
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func
 from sqlalchemy.exc import IntegrityError
+from escenario import router as escenario_router
 from admin import router as admin_router
 import secrets
 
@@ -257,6 +258,7 @@ def buscar_asientos(evento_id: int, q: str = ""):
     
 
 app.include_router(admin_router)
+app.include_router(escenario_router)
 
 
 
