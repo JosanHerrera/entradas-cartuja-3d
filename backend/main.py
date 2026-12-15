@@ -21,6 +21,10 @@ from db import (Event, Hold, Order, PriceCategory, Seat, SessionLocal,
 
 app = FastAPI(title="Entradas La Cartuja 3D (maqueta no oficial, datos demo)")
 
+from arranque import preparar  # noqa: E402
+preparar()  # si la base de datos está vacía (por ejemplo en Render), crea la demo completa
+
+
 
 def get_db():
     with SessionLocal() as s:
