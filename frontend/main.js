@@ -34,11 +34,14 @@ const COLOCACION = {
   gol_sur:     { largo: CAMPO.ancho + 2 * DIST_LATERAL, dist: DIST_GOL, pos: [CAMPO.largo / 2, 0, 0], giro: Math.PI / 2 },
 };
 
+const COLORES_ASIENTO = { libre: 0x2ecc71, reservado: 0xf1c40f, vendido: 0x7f8c8d };
+const VISTA_GENERAL = new THREE.Vector3(0, 190, 260);
+
 const escena = new THREE.Scene();
 escena.background = new THREE.Color(0x0b1020);
 
 const camara = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 2000);
-camara.position.set(0, 190, 260);
+camara.position.copy(VISTA_GENERAL);
 
 const render = new THREE.WebGLRenderer({ antialias: true });
 render.setSize(innerWidth, innerHeight);
@@ -48,7 +51,7 @@ document.body.appendChild(render.domElement);
 const controles = new OrbitControls(camara, render.domElement);
 controles.target.set(0, 0, 0);
 controles.maxPolarAngle = Math.PI / 2.05;
-controles.minDistance = 40;
+controles.minDistance = 10;
 controles.maxDistance = 500;
 controles.enableDamping = true;
 controles.enableZoom = false;  // el zoom lo hacemos nosotros, más abajo
@@ -65,9 +68,14 @@ const campo = new THREE.Mesh(
 campo.rotation.x = -Math.PI / 2;
 escena.add(campo);
 
-// ---------- Sectores ----------
-const mallasSector = [];  // las usa el ratón para saber qué sector tocas
+// ---------- Estado ----------
+const mallasSector = [];   // los sectores, para saber cuál toca el ratón
+let sobre = null;          // sector bajo el ratón
+let elegido = null;        // sector seleccionado con un clic
+let asientosMalla = null;  // asientos dibujados del sector abierto
+let destino = null;        // hacia dónde se mueve la cámara
 
+// ---------- Sectores ----------
 function construirEstadio(sectores) {
   const grupos = {};
   for (const s of sectores) {
@@ -105,6 +113,74 @@ function construirEstadio(sectores) {
   }
 }
 
+// ---------- Asientos de un sector ----------
+function dibujarAsientos(malla, asientos) {
+  const p = malla.geometry.parameters;  // width, height, depth del sector
+  const porFila = {};
+  for (const a of asientos) (porFila[a.fila] ??= []).push(a);
+  const filas = Object.keys(porFila).map(Number).sort((a, b) => a - b);
+
+  const inst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 0.3, 1),
+    new THREE.MeshStandardMaterial({ color: 0xffffff }),
+    asientos.length
+  );
+  const m = new THREE.Matrix4();
+  const color = new THREE.Color();
+  const orden = [];
+  let k = 0;
+  const dz = p.depth / filas.length;
+
+  filas.forEach((f, ri) => {
+    const lista = porFila[f].sort((a, b) => a.numero - b.numero);
+    const dx = p.width / lista.length;
+    const z = malla.position.z - p.depth / 2 + dz * (ri + 0.5);
+    lista.forEach((a, ci) => {
+      const x = malla.position.x - p.width / 2 + dx * (ci + 0.5);
+      m.makeScale(dx * 0.75, 1, dz * 0.7).setPosition(x, p.height + 0.15, z);
+      inst.setMatrixAt(k, m);
+      inst.setColorAt(k, color.setHex(COLORES_ASIENTO[a.estado]));
+      orden[k] = a;
+      k++;
+    });
+  });
+  inst.userData.asientos = orden;
+  malla.parent.add(inst);  // misma posición y giro que la tribuna
+  asientosMalla = inst;
+}
+
+async function entrarEnSector(malla) {
+  salirDelSector(false);
+  const d = malla.userData.datos;
+  const respuesta = await fetch(`/api/eventos/${EVENTO_ID}/sectores/${d.sector}/asientos`);
+  if (!respuesta.ok) return;
+  dibujarAsientos(malla, await respuesta.json());
+
+  const centro = new THREE.Vector3();
+  malla.getWorldPosition(centro);
+  centro.y = malla.geometry.parameters.height;  // la superficie donde están los asientos
+  const haciaCampo = new THREE.Vector3(-centro.x, 0, -centro.z).normalize();
+  destino = {
+    target: centro.clone(),
+    pos: centro.clone().addScaledVector(haciaCampo, 30).add(new THREE.Vector3(0, 30, 0)),
+  };
+  botonVolver.style.display = "block";
+}
+
+function salirDelSector(volverAVistaGeneral) {
+  if (asientosMalla) {
+    asientosMalla.parent.remove(asientosMalla);
+    asientosMalla.geometry.dispose();
+    asientosMalla.material.dispose();
+    asientosMalla.dispose();
+    asientosMalla = null;
+  }
+  botonVolver.style.display = "none";
+  if (volverAVistaGeneral) {
+    destino = { target: new THREE.Vector3(0, 0, 0), pos: VISTA_GENERAL.clone() };
+  }
+}
+
 // ---------- Textos en pantalla ----------
 function crearCaja(css) {
   const d = document.createElement("div");
@@ -119,25 +195,52 @@ leyenda.innerHTML =
   Object.values(ZONAS)
     .map(z => `<span style="color:#${z.color.toString(16).padStart(6, "0")}">■</span> ${z.nombre}`)
     .join("<br>") +
+  "<br><small>Doble clic en un sector para ver sus asientos</small>" +
+  "<br><span style='color:#2ecc71'>■</span> Libre <span style='color:#f1c40f'>■</span> Reservado " +
+  "<span style='color:#7f8c8d'>■</span> Ocupado" +
   "<br><small>Geometría estimada / demo</small>";
 
 const tooltip = crearCaja("display:none;pointer-events:none;");
 const panel = crearCaja("right:12px;bottom:12px;display:none;min-width:180px;");
+const botonVolver = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
+botonVolver.textContent = "← Volver al estadio";
+botonVolver.addEventListener("click", () => salirDelSector(true));
+addEventListener("keydown", (e) => { if (e.key === "Escape") salirDelSector(true); });
 
 const euros = c => (c / 100).toFixed(2).replace(".", ",") + " €";
 const textoSector = d =>
   `<b>Sector ${d.sector}</b><br>${ZONAS[d.zona].nombre} · ${d.nivel.replace("_", " ")}<br>` +
   `${d.libres} libres de ${d.total}<br>Desde ${euros(d.precio_centimos)}`;
 
-// ---------- Ratón: hover y clic ----------
+// ---------- Ratón: hover, clic y doble clic ----------
 const rayo = new THREE.Raycaster();
 const raton = new THREE.Vector2();
-let sobre = null;
-let elegido = null;
+
+function ponerTooltip(e, html) {
+  tooltip.innerHTML = html;
+  tooltip.style.left = e.clientX + 14 + "px";
+  tooltip.style.top = e.clientY + 14 + "px";
+  tooltip.style.display = "block";
+}
 
 render.domElement.addEventListener("pointermove", (e) => {
   raton.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   rayo.setFromCamera(raton, camara);
+
+  // 1) ¿Está el ratón sobre un asiento del sector abierto?
+  if (asientosMalla) {
+    const toque = rayo.intersectObject(asientosMalla)[0];
+    if (toque) {
+      const a = asientosMalla.userData.asientos[toque.instanceId];
+      ponerTooltip(e, `Fila ${a.fila} · Asiento ${a.numero}<br>${a.estado} · ${euros(a.precio_centimos)}` +
+        (a.pmr ? "<br>♿ Plaza accesible" : ""));
+      if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x000000);
+      sobre = null;
+      return;
+    }
+  }
+
+  // 2) Si no, ¿sobre un sector?
   const toque = rayo.intersectObjects(mallasSector)[0];
   const nueva = toque ? toque.object : null;
   if (nueva !== sobre) {
@@ -145,14 +248,8 @@ render.domElement.addEventListener("pointermove", (e) => {
     sobre = nueva;
     if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x444444);
   }
-  if (sobre) {
-    tooltip.innerHTML = textoSector(sobre.userData.datos);
-    tooltip.style.left = e.clientX + 14 + "px";
-    tooltip.style.top = e.clientY + 14 + "px";
-    tooltip.style.display = "block";
-  } else {
-    tooltip.style.display = "none";
-  }
+  if (sobre) ponerTooltip(e, textoSector(sobre.userData.datos));
+  else tooltip.style.display = "none";
 });
 
 let inicio = null;
@@ -171,6 +268,10 @@ render.domElement.addEventListener("pointerup", (e) => {
   } else {
     panel.style.display = "none";
   }
+});
+
+render.domElement.addEventListener("dblclick", () => {
+  if (sobre) entrarEnSector(sobre);
 });
 
 // Zoom propio: cada paso de rueda cambia la distancia un 8 %,
@@ -198,6 +299,11 @@ addEventListener("resize", () => {
 });
 
 render.setAnimationLoop(() => {
+  if (destino) {  // movimiento suave de la cámara
+    camara.position.lerp(destino.pos, 0.08);
+    controles.target.lerp(destino.target, 0.08);
+    if (camara.position.distanceTo(destino.pos) < 0.2) destino = null;
+  }
   controles.update();
   render.render(escena, camara);
 });
