@@ -1,0 +1,17 @@
+[
+ {"frase": "Looking for 2 seats near the halfway line, nothing over 70 euros", "esperado": {"cantidad": 2, "centrada": true, "precio_max_centimos": 7000}},
+ {"frase": "3 tickets in the south end, lower tier please", "esperado": {"cantidad": 3, "zonas": ["gol_sur"], "niveles": ["baja_nueva", "baja_antigua"]}},
+ {"frase": "Do you have 4 seats together in the back stand?", "esperado": {"cantidad": 4, "juntas": true, "zonas": ["fondo"]}},
+ {"frase": "cheapest option for a couple", "esperado": {"cantidad": 2, "barato": true}},
+ {"frase": "2 places for wheelchair users close to the pitch", "esperado": {"cantidad": 2, "accesible": true, "cerca_campo": true}},
+ {"frase": "I'd like 6 seats in the upper level, max €25 each", "esperado": {"cantidad": 6, "niveles": ["alta_inferior", "alta_superior"], "precio_max_centimos": 2500}},
+ {"frase": "something central and cheap for 2", "esperado": {"cantidad": 2, "centrada": true, "barato": true}},
+ {"frase": "5 seats in a row, preferred stand, under €400 in total", "esperado": {"cantidad": 5, "juntas": true, "zonas": ["preferencia"], "precio_max_centimos": 8000}},
+ {"frase": "two seats, not too pricey, behind the goal", "esperado": {"cantidad": 2, "barato": true, "zonas": ["gol_norte", "gol_sur"]}},
+ {"frase": "front row for 3, near the grass", "esperado": {"cantidad": 3, "cerca_campo": true}},
+ {"frase": "1 seat, north end, as high as possible", "esperado": {"cantidad": 1, "zonas": ["gol_norte"], "niveles": ["alta_inferior", "alta_superior"]}},
+ {"frase": "4 tickets for less than 120 euros total", "esperado": {"cantidad": 4, "precio_max_centimos": 3000}},
+ {"frase": "2 accessible seats on the south side", "esperado": {"cantidad": 2, "accesible": true, "zonas": ["gol_sur"]}},
+ {"frase": "7 tickets side by side, lower tier, centred", "esperado": {"cantidad": 7, "juntas": true, "niveles": ["baja_nueva", "baja_antigua"], "centrada": true}},
+ {"frase": "just one seat, preferred stand, cheap", "esperado": {"cantidad": 1, "zonas": ["preferencia"], "barato": true}}
+]
