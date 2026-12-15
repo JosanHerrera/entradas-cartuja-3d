@@ -10,20 +10,26 @@ from itertools import combinations
 
 from sqlalchemy import and_, exists, select
 
-from buscador import Criterios
+from buscador import MAX_ASIENTOS, Criterios
 from db import Hold, PriceCategory, Seat, Ticket, ahora
 
 MAX_PROPUESTAS = 3
+FAMILIA_EN = {"baja": "lower", "media": "middle", "alta": "upper"}
 NIVEL_ORDEN = ["baja_nueva", "baja_antigua", "media", "alta_inferior", "alta_superior"]
 # Cuánto "cuesta" renunciar a cada condición (precio y juntas, lo último)
 PESO_RELAJAR = {"zona": 1, "nivel": 2, "juntas": 4, "precio": 8}
 NOMBRE_ZONA = {"preferencia": "Preferencia", "fondo": "Fondo",
                "gol_norte": "Gol Norte", "gol_sur": "Gol Sur"}
+IDIOMAS = ("es", "en")  # idiomas de los textos que devuelve el servidor
+NOMBRE_ZONA_EN = {"preferencia": "Preferred", "fondo": "Back stand",
+                  "gol_norte": "North End", "gol_sur": "South End"}
 
 A = namedtuple("A", "id codigo zona nivel sector fila numero pmr precio libre")
 
 
-def euros(centimos: int) -> str:
+def euros(centimos: int, lang: str = "es") -> str:
+    if lang == "en":
+        return f"€{centimos / 100:.2f}"
     return f"{centimos / 100:.2f}".replace(".", ",") + " €"
 
 
@@ -143,7 +149,21 @@ def _propuesta(g):
     }
 
 
-def _entendido(c):
+def _entendido(c, lang="es"):
+    if lang == "en":
+        partes = [f"{c.cantidad} seat{'s' if c.cantidad > 1 else ''}"
+                  + (" together" if c.juntas and c.cantidad > 1 else "")]
+        if c.centrada: partes.append("central")
+        if c.cerca_campo: partes.append("close to the pitch")
+        if c.barato: partes.append("the cheapest")
+        if c.accesible: partes.append("accessible spaces")
+        if c.zonas: partes.append("in " + " or ".join(NOMBRE_ZONA_EN[z] for z in c.zonas))
+        if c.niveles:
+            familias = list(dict.fromkeys(FAMILIA_EN[n.split("_")[0]] for n in c.niveles))
+            partes.append(" or ".join(familias) + " tier")
+        if c.precio_max_centimos is not None:
+            partes.append(f"up to {euros(c.precio_max_centimos, lang)} each")
+        return "Looking for " + ", ".join(partes)
     partes = [f"{c.cantidad} asiento{'s' if c.cantidad > 1 else ''}"
               + (" juntos" if c.juntas and c.cantidad > 1 else "")]
     if c.centrada: partes.append("centrados")
@@ -162,9 +182,39 @@ def _entendido(c):
 NOMBRE_NIVEL = {"baja_nueva": "grada baja nueva", "baja_antigua": "grada baja antigua",
                 "media": "grada media", "alta_inferior": "grada alta inferior",
                 "alta_superior": "grada alta superior"}
+NOMBRE_NIVEL_EN = {"baja_nueva": "new lower tier", "baja_antigua": "old lower tier",
+                   "media": "middle tier", "alta_inferior": "upper tier (low)",
+                   "alta_superior": "upper tier (high)"}
 
 
-def _explicar(c, relajar, propuestas, hay_pmr):
+def _explicar(c, relajar, propuestas, hay_pmr, lang="es"):
+    if lang == "en":
+        if not propuestas:
+            if c.accesible and not hay_pmr:
+                return "This demo has no accessible spaces (PMR) set up yet."
+            return (f"There is no free group of {c.cantidad} seat(s) left, "
+                    "even after relaxing the conditions.")
+        n = len(propuestas)
+        if not relajar:
+            if n == 1:
+                return "I found 1 free option that meets everything you asked for."
+            return f"I found {n} free options that meet everything you asked for."
+        asientos = [a for p in propuestas for a in p["asientos"]]
+        zonas = list(dict.fromkeys(NOMBRE_ZONA_EN[a["zona"]] for a in asientos))
+        niveles = list(dict.fromkeys(NOMBRE_NIVEL_EN[a["nivel"]] for a in asientos))
+        frases = []
+        if "zona" in relajar:
+            frases.append("the zone changes (I suggest it in " + " or ".join(zonas) + ")")
+        if "nivel" in relajar:
+            frases.append("the tier changes (I suggest it in " + " or ".join(niveles) + ")")
+        if "juntas" in relajar:
+            frases.append("they are not all together")
+        if "precio" in relajar:
+            mas_caro = max(a["precio_centimos"] for a in propuestas[0]["asientos"])
+            frases.append(f"it costs {euros(mas_caro, lang)} per ticket, "
+                          f"{euros(mas_caro - c.precio_max_centimos, lang)} over your limit")
+        return ("There are no free seats that meet everything you asked for. "
+                "The closest option: " + "; ".join(frases) + ".")
     if not propuestas:
         if c.accesible and not hay_pmr:
             return "En esta demo todavía no hay plazas accesibles (PMR) configuradas."
@@ -193,7 +243,17 @@ def _explicar(c, relajar, propuestas, hay_pmr):
             "La opción más cercana: " + "; ".join(frases) + ".")
 
 
-def buscar(s, evento_id: int, c: Criterios) -> dict:
+def _avisos(c, lang):
+    """Los avisos nacen en español en buscador.py; en inglés se traducen aquí."""
+    if lang != "en":
+        return c.avisos
+    return [f"The maximum is {MAX_ASIENTOS} tickets per purchase; searching for {MAX_ASIENTOS}."
+            if a.startswith("El máximo es") else a for a in c.avisos]
+
+
+def buscar(s, evento_id: int, c: Criterios, lang: str = "es") -> dict:
+    if lang not in IDIOMAS:
+        lang = "es"
     todos = _cargar(s, evento_id)
     libres = [a for a in todos if a.libre]
     ctx = _Contexto(todos)
@@ -212,11 +272,11 @@ def buscar(s, evento_id: int, c: Criterios) -> dict:
         if len(propuestas) == MAX_PROPUESTAS:
             break
     return {
-        "entendido": _entendido(c),
+        "entendido": _entendido(c, lang),
         "criterios": c.a_dict(),
         "exacto": bool(propuestas) and not relajado,
         "relajado": relajado,
-        "explicacion": _explicar(c, set(relajado), propuestas, any(a.pmr for a in todos)),
-        "avisos": c.avisos,
+        "explicacion": _explicar(c, set(relajado), propuestas, any(a.pmr for a in todos), lang),
+        "avisos": _avisos(c, lang),
         "propuestas": propuestas,
     }

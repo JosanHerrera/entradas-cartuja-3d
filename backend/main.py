@@ -248,13 +248,13 @@ from pathlib import Path  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 @app.get("/api/eventos/{evento_id}/buscar")
-def buscar_asientos(evento_id: int, q: str = ""):
+def buscar_asientos(evento_id: int, q: str = "", lang: str = "es"):
     if not q.strip() or len(q) > 200:
         raise HTTPException(422, "Escribe una frase de hasta 200 caracteres")
     with SessionLocal() as s:
         if s.get(Event, evento_id) is None:
             raise HTTPException(404, "Evento no encontrado")
-        return buscar(s, evento_id, interpretar(q))
+        return buscar(s, evento_id, interpretar(q), lang)
     
 
 app.include_router(admin_router)

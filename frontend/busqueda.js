@@ -1,6 +1,6 @@
 // Cuadro de búsqueda en lenguaje natural.
 // main.js le pasa (en "app") las funciones que necesita del estadio.
-import { t } from "/i18n.js";
+import { t, idioma } from "/i18n.js";
 
 export function iniciarBusqueda(app) {
   const caja = document.createElement("div");
@@ -103,7 +103,7 @@ export function iniciarBusqueda(app) {
     boton.disabled = true;
     boton.textContent = t("bus_buscando");
     try {
-      const respuesta = await fetch(`/api/eventos/${app.eventoId}/buscar?q=${encodeURIComponent(q)}`);
+            const respuesta = await fetch(`/api/eventos/${app.eventoId}/buscar?q=${encodeURIComponent(q)}&lang=${idioma}`);
       if (!respuesta.ok) {
         resultado.replaceChildren(linea(t("bus_error")));
         return;
