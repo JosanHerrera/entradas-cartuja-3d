@@ -11,6 +11,7 @@
              padding: 6px 12px; background: #000a; font-size: 13px;
              text-align: center; }
     canvas { display: block; }
+    @keyframes cargaBarra { from { width: 0 } to { width: 100% } }
   </style>
   <script type="importmap">
   { "imports": {
@@ -20,6 +21,13 @@
   </script>
 </head>
 <body>
+  <div id="cargando" style="position:fixed;inset:0;background:#0a1020;color:#fff;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-family:sans-serif;font-size:18px;z-index:50;transition:opacity .4s">
+    <div>Cargando estadio…</div>
+    <div style="width:260px;height:6px;background:#26304a;border-radius:3px;overflow:hidden">
+      <div id="cargando-barra" style="height:100%;width:0;background:#2ecc71;border-radius:3px;animation:cargaBarra 2.1s cubic-bezier(.3,.6,.4,1) forwards;transition:width .3s"></div>
+    </div>
+  </div>
+  <script>setTimeout(() => document.getElementById("cargando")?.remove(), 15000);</script>
   <div id="aviso">Maqueta no oficial. Datos de demostración.</div>
   <script type="module" src="/main.js"></script>
 </body>

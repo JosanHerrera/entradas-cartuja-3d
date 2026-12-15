@@ -751,6 +751,20 @@ iniciarBusqueda({
 });
 
 
+// ---------- Escenario de concierto y zonas sin venta (código en escenario.js) ----------
+const { iniciarEscenario } = await import("/escenario.js");
+iniciarEscenario({
+  THREE,
+  escena,
+  campo,
+  mallasSector,
+  eventoId: EVENTO_ID,
+  lienzo: render.domElement,
+  camara,
+  avisar,
+});
+
+
 // ---------- Datos de la API ----------
 try {
   const respuesta = await fetch(`/api/eventos/${EVENTO_ID}/sectores`);
