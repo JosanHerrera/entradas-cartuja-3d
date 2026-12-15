@@ -165,7 +165,9 @@ function construirEstadio(sectores) {
 }
 
 // ---------- Asientos de un sector ----------
-const colorDe = (a) => seleccion.has(a.id) ? COLOR_ELEGIDO : COLORES_ASIENTO[a.estado];
+const COLOR_PMR = 0xff6fb5;  // plaza accesible libre (rosa)
+const colorDe = (a) => seleccion.has(a.id) ? COLOR_ELEGIDO
+  : (a.pmr && a.estado === "libre") ? COLOR_PMR : COLORES_ASIENTO[a.estado];
 
 function dibujarAsientos(malla, asientos) {
   const g = malla.userData.geo;  // ancho, profundidad, h0, h1 de la rampa
@@ -269,7 +271,7 @@ function vistaDesdeAsiento(i) {
 
 // Al llegar al asiento, la cabeza empieza mirando al campo y ya puedes girarla
 function iniciarMiradaLibre() {
-  controles.update();  // deja la cámara apuntando al centro del campo
+    camara.lookAt(0, 0, 0);  // apunta al centro del campo sin los límites de OrbitControls
   const e = new THREE.Euler().setFromQuaternion(camara.quaternion, "YXZ");
   yaw = e.y;
   pitch = e.x;
@@ -309,7 +311,8 @@ leyenda.innerHTML =
   "<br><small>En un asiento, pulsa V para ver desde ahí</small>" +
   "<br><small>Desde el asiento: arrastra para girar, rueda para zoom</small>" +
   "<br><span style='color:#2ecc71'>■</span> Libre <span style='color:#f1c40f'>■</span> Reservado " +
-  "<span style='color:#7f8c8d'>■</span> Ocupado <span style='color:#00d4ff'>■</span> Elegido" +
+  "<span style='color:#7f8c8d'>■</span> Ocupado <span style='color:#00d4ff'>■</span> Elegido " +
+  "<span style='color:#ff6fb5'>■</span> ♿ Accesible" +
   "<br><small>Geometría estimada / demo</small>";
 
 const tooltip = crearCaja("display:none;pointer-events:none;");
@@ -727,8 +730,10 @@ render.setAnimationLoop(() => {
       if (modoVista) iniciarMiradaLibre();
     }
   }
-  if (modoVista && miradaLibre) {
+    if (modoVista && miradaLibre) {
     camara.rotation.set(pitch, yaw, 0, "YXZ");  // girar la cabeza con el ratón
+  } else if (modoVista) {
+    camara.lookAt(controles.target);  // viajando al asiento: mira al campo sin límites
   } else {
     controles.update();
   }
