@@ -10,6 +10,9 @@ const CAMPO = { largo: 105, ancho: 68 };
 // ESTIMADO (prensa): distancia del campo a la primera fila
 const DIST_LATERAL = 8.5;
 const DIST_GOL = 14;
+// ESTIMADO: altura de los ojos de una persona sentada sobre el asiento
+const ALTURA_OJOS = 1.1;
+const FOV_NORMAL = 50;
 
 const ZONAS = {
   preferencia: { nombre: "Preferencia", color: 0xe67e22 },
@@ -18,14 +21,15 @@ const ZONAS = {
   gol_sur:     { nombre: "Gol Sur",     color: 0x9b59b6 },
 };
 
-// DEMO: dimensiones de cada nivel (de más cerca a más lejos del campo)
+// DEMO: cada nivel es una rampa. "altura" es la altura del borde de atrás;
+// el borde de delante empieza a la altura del nivel anterior
 const ORDEN_NIVELES = ["baja_nueva", "baja_antigua", "media", "alta_inferior", "alta_superior"];
 const NIVELES = {
   baja_nueva:    { profundidad: 12, altura: 6,  tono: 1.0 },
   baja_antigua:  { profundidad: 10, altura: 10, tono: 0.85 },
-  media:         { profundidad: 16, altura: 16, tono: 0.7 },
-  alta_inferior: { profundidad: 14, altura: 24, tono: 0.55 },
-  alta_superior: { profundidad: 14, altura: 32, tono: 0.4 },
+  media:         { profundidad: 16, altura: 18, tono: 0.7 },
+  alta_inferior: { profundidad: 14, altura: 26, tono: 0.55 },
+  alta_superior: { profundidad: 14, altura: 34, tono: 0.4 },
 };
 
 // DEMO: qué lado del campo es cada zona
@@ -57,7 +61,7 @@ const SESION = (() => {
 const escena = new THREE.Scene();
 escena.background = new THREE.Color(0x0b1020);
 
-const camara = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 2000);
+const camara = new THREE.PerspectiveCamera(FOV_NORMAL, innerWidth / innerHeight, 0.1, 2000);
 camara.position.copy(VISTA_GENERAL);
 
 const render = new THREE.WebGLRenderer({ antialias: true });
@@ -91,7 +95,15 @@ const seleccion = new Map();  // asientos elegidos: id -> asiento
 let sobre = null;             // sector bajo el ratón
 let elegido = null;           // sector seleccionado con un clic
 let asientosMalla = null;     // asientos dibujados del sector abierto
+let asientoSobre = -1;        // asiento bajo el ratón (-1 = ninguno)
 let destino = null;           // hacia dónde se mueve la cámara
+let camaraSector = null;      // vista del sector, para volver desde "ver desde el asiento"
+let modoVista = false;        // true cuando miras desde un asiento
+let miradaLibre = false;      // true cuando ya llegaste al asiento y puedes girar la cabeza
+let yaw = 0;                  // giro de la cabeza a izquierda/derecha
+let pitch = 0;                // giro de la cabeza arriba/abajo
+let arrastrando = false;
+let ultimoPunto = null;
 let reserva = null;           // reserva activa: { caduca: Date }
 let intervaloCuenta = null;
 let sectorAbierto = null;     // sector en el que estás dentro
@@ -106,24 +118,38 @@ function construirEstadio(sectores) {
   for (const [zona, col] of Object.entries(COLOCACION)) {
     const g = new THREE.Group();
     let offset = col.dist;
+    let alturaPrevia = 0;  // el borde de delante de cada rampa continúa la anterior
     for (const nivel of ORDEN_NIVELES) {
       const lista = grupos[`${zona}|${nivel}`];
       if (!lista) continue;
       lista.sort((a, b) => a.sector.localeCompare(b.sector));
       const dim = NIVELES[nivel];
+      const h0 = alturaPrevia;
+      const h1 = dim.altura;
+      alturaPrevia = h1;
       const ancho = col.largo / lista.length;
+      const anchoSector = ancho - 0.6;
       const color = new THREE.Color(ZONAS[zona].color).multiplyScalar(dim.tono);
+
+      // Perfil de la rampa vista de lado: (distancia, altura)
+      const perfil = new THREE.Shape();
+      perfil.moveTo(0, 0);
+      perfil.lineTo(dim.profundidad, 0);
+      perfil.lineTo(dim.profundidad, h1);
+      perfil.lineTo(0, h0);
+      perfil.closePath();
+
       lista.forEach((s, i) => {
+        const geo = new THREE.ExtrudeGeometry(perfil, { depth: anchoSector, bevelEnabled: false });
+        geo.translate(0, 0, -anchoSector / 2);
+        geo.rotateY(-Math.PI / 2);  // la profundidad pasa al eje Z y el ancho al eje X
         const malla = new THREE.Mesh(
-          new THREE.BoxGeometry(ancho - 0.6, dim.altura, dim.profundidad),
+          geo,
           new THREE.MeshStandardMaterial({ color: color.clone(), emissive: 0x000000 })
         );
-        malla.position.set(
-          -col.largo / 2 + ancho * (i + 0.5),
-          dim.altura / 2,
-          offset + dim.profundidad / 2
-        );
+        malla.position.set(-col.largo / 2 + ancho * (i + 0.5), 0, offset);
         malla.userData.datos = s;
+        malla.userData.geo = { ancho: anchoSector, profundidad: dim.profundidad, h0, h1 };
         g.add(malla);
         mallasSector.push(malla);
       });
@@ -139,7 +165,7 @@ function construirEstadio(sectores) {
 const colorDe = (a) => seleccion.has(a.id) ? COLOR_ELEGIDO : COLORES_ASIENTO[a.estado];
 
 function dibujarAsientos(malla, asientos) {
-  const p = malla.geometry.parameters;  // width, height, depth del sector
+  const g = malla.userData.geo;  // ancho, profundidad, h0, h1 de la rampa
   const porFila = {};
   for (const a of asientos) (porFila[a.fila] ??= []).push(a);
   const filas = Object.keys(porFila).map(Number).sort((a, b) => a - b);
@@ -153,15 +179,17 @@ function dibujarAsientos(malla, asientos) {
   const color = new THREE.Color();
   const orden = [];
   let k = 0;
-  const dz = p.depth / filas.length;
+  const dz = g.profundidad / filas.length;
 
   filas.forEach((f, ri) => {
     const lista = porFila[f].sort((a, b) => a.numero - b.numero);
-    const dx = p.width / lista.length;
-    const z = malla.position.z - p.depth / 2 + dz * (ri + 0.5);
+    const dx = g.ancho / lista.length;
+    const t = (ri + 0.5) / filas.length;               // 0 = fila de delante, 1 = la de atrás
+    const y = g.h0 + (g.h1 - g.h0) * t + 0.15;         // cada fila, más alta que la anterior
+    const z = malla.position.z + dz * (ri + 0.5);
     lista.forEach((a, ci) => {
-      const x = malla.position.x - p.width / 2 + dx * (ci + 0.5);
-      m.makeScale(dx * 0.75, 1, dz * 0.7).setPosition(x, p.height + 0.15, z);
+      const x = malla.position.x - g.ancho / 2 + dx * (ci + 0.5);
+      m.makeScale(dx * 0.75, 1, dz * 0.7).setPosition(x, y, z);
       inst.setMatrixAt(k, m);
       inst.setColorAt(k, color.setHex(colorDe(a)));
       orden[k] = a;
@@ -183,14 +211,23 @@ async function entrarEnSector(malla) {
   asientos.forEach((a) => { a.sector = d.sector; });
   dibujarAsientos(malla, asientos);
 
-  const centro = new THREE.Vector3();
-  malla.getWorldPosition(centro);
-  centro.y = malla.geometry.parameters.height;  // la superficie donde están los asientos
+  // Si estás mirando desde un asiento (por ejemplo, al caducar la reserva),
+  // solo se refrescan los colores y la cámara no se mueve
+  if (modoVista) return;
+
+  const g = malla.userData.geo;
+  const centro = new THREE.Vector3(
+    malla.position.x,
+    (g.h0 + g.h1) / 2,
+    malla.position.z + g.profundidad / 2
+  );
+  malla.parent.localToWorld(centro);  // de coordenadas de la tribuna a las del estadio
   const haciaCampo = new THREE.Vector3(-centro.x, 0, -centro.z).normalize();
-  destino = {
+  camaraSector = {
     target: centro.clone(),
     pos: centro.clone().addScaledVector(haciaCampo, 30).add(new THREE.Vector3(0, 30, 0)),
   };
+  destino = { target: camaraSector.target.clone(), pos: camaraSector.pos.clone() };
   botonVolver.style.display = "block";
 }
 
@@ -202,10 +239,52 @@ function salirDelSector(volverAVistaGeneral) {
     asientosMalla.dispose();
     asientosMalla = null;
   }
+  asientoSobre = -1;
   botonVolver.style.display = "none";
   sectorAbierto = null;
   if (volverAVistaGeneral) {
     destino = { target: new THREE.Vector3(0, 0, 0), pos: VISTA_GENERAL.clone() };
+  }
+}
+
+// ---------- Vista desde el asiento ----------
+function vistaDesdeAsiento(i) {
+  const m = new THREE.Matrix4();
+  asientosMalla.getMatrixAt(i, m);
+  const ojos = new THREE.Vector3().setFromMatrixPosition(m);
+  asientosMalla.localToWorld(ojos);  // de coordenadas de la tribuna a las del estadio
+  ojos.y += ALTURA_OJOS;
+
+  modoVista = true;
+  miradaLibre = false;
+  controles.enabled = false;
+  tooltip.style.display = "none";
+  botonVolver.style.display = "none";
+  botonSector.style.display = "block";
+  destino = { target: new THREE.Vector3(0, 0, 0), pos: ojos };  // primero mira al centro del campo
+}
+
+// Al llegar al asiento, la cabeza empieza mirando al campo y ya puedes girarla
+function iniciarMiradaLibre() {
+  controles.update();  // deja la cámara apuntando al centro del campo
+  const e = new THREE.Euler().setFromQuaternion(camara.quaternion, "YXZ");
+  yaw = e.y;
+  pitch = e.x;
+  miradaLibre = true;
+}
+
+function salirDeVista() {
+  modoVista = false;
+  miradaLibre = false;
+  controles.enabled = true;
+  camara.fov = FOV_NORMAL;
+  camara.updateProjectionMatrix();
+  botonSector.style.display = "none";
+  if (sectorAbierto && camaraSector) {
+    botonVolver.style.display = "block";
+    destino = { target: camaraSector.target.clone(), pos: camaraSector.pos.clone() };
+  } else {
+    salirDelSector(true);
   }
 }
 
@@ -224,6 +303,8 @@ leyenda.innerHTML =
     .map(z => `<span style="color:#${z.color.toString(16).padStart(6, "0")}">■</span> ${z.nombre}`)
     .join("<br>") +
   "<br><small>Doble clic en un sector para ver sus asientos</small>" +
+  "<br><small>En un asiento, pulsa V para ver desde ahí</small>" +
+  "<br><small>Desde el asiento: arrastra para girar, rueda para zoom</small>" +
   "<br><span style='color:#2ecc71'>■</span> Libre <span style='color:#f1c40f'>■</span> Reservado " +
   "<span style='color:#7f8c8d'>■</span> Ocupado <span style='color:#00d4ff'>■</span> Elegido" +
   "<br><small>Geometría estimada / demo</small>";
@@ -234,7 +315,18 @@ const carrito = crearCaja("right:12px;top:36px;display:none;min-width:240px;");
 const botonVolver = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
 botonVolver.textContent = "← Volver al estadio";
 botonVolver.addEventListener("click", () => salirDelSector(true));
-addEventListener("keydown", (e) => { if (e.key === "Escape") salirDelSector(true); });
+const botonSector = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
+botonSector.textContent = "← Volver al sector";
+botonSector.addEventListener("click", salirDeVista);
+
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (modoVista) salirDeVista();
+    else salirDelSector(true);
+  } else if ((e.key === "v" || e.key === "V") && asientoSobre >= 0 && !modoVista) {
+    vistaDesdeAsiento(asientoSobre);
+  }
+});
 
 const euros = c => (c / 100).toFixed(2).replace(".", ",") + " €";
 const textoSector = d =>
@@ -392,16 +484,29 @@ function apuntar(e) {
 }
 
 render.domElement.addEventListener("pointermove", (e) => {
+  // Desde el asiento: arrastrar gira la cabeza
+  if (modoVista) {
+    if (miradaLibre && arrastrando && ultimoPunto) {
+      yaw += (e.clientX - ultimoPunto[0]) * 0.004;
+      pitch = THREE.MathUtils.clamp(pitch + (e.clientY - ultimoPunto[1]) * 0.004, -1.5, 1.5);
+      ultimoPunto = [e.clientX, e.clientY];
+    }
+    return;
+  }
+
   apuntar(e);
+  asientoSobre = -1;
 
   // 1) ¿Está el ratón sobre un asiento del sector abierto?
   if (asientosMalla) {
     const toque = rayo.intersectObject(asientosMalla)[0];
     if (toque) {
-      const a = asientosMalla.userData.asientos[toque.instanceId];
+      asientoSobre = toque.instanceId;
+      const a = asientosMalla.userData.asientos[asientoSobre];
       ponerTooltip(e, `Fila ${a.fila} · Asiento ${a.numero}<br>${a.estado} · ${euros(a.precio_centimos)}` +
         (a.pmr ? "<br>♿ Plaza accesible" : "") +
-        (a.estado === "libre" ? "<br><small>Clic para elegir</small>" : ""));
+        (a.estado === "libre" ? "<br><small>Clic para elegir</small>" : "") +
+        "<br><small>V: ver desde aquí</small>");
       if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x000000);
       sobre = null;
       return;
@@ -421,11 +526,17 @@ render.domElement.addEventListener("pointermove", (e) => {
 });
 
 let inicio = null;
-render.domElement.addEventListener("pointerdown", (e) => { inicio = [e.clientX, e.clientY]; });
+render.domElement.addEventListener("pointerdown", (e) => {
+  inicio = [e.clientX, e.clientY];
+  arrastrando = true;
+  ultimoPunto = [e.clientX, e.clientY];
+});
 render.domElement.addEventListener("pointerup", (e) => {
+  arrastrando = false;
   if (!inicio) return;
   const movido = Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]);
   inicio = null;
+  if (modoVista) return;
   if (movido > 5) return;  // era arrastrar para girar, no un clic
 
   // ¿Clic en un asiento?
@@ -451,20 +562,32 @@ render.domElement.addEventListener("pointerup", (e) => {
 });
 
 render.domElement.addEventListener("dblclick", () => {
+  if (modoVista) return;
   if (sobre) entrarEnSector(sobre);
 });
 
-// Zoom propio: cada paso de rueda cambia la distancia un 8 %,
-// sin importar lo grande que sea el paso que mande el ratón
+// Zoom propio: cada paso de rueda cambia un 8 %, sin importar lo grande
+// que sea el paso que mande el ratón
 let ultimaRueda = 0;
 render.domElement.addEventListener("wheel", (e) => {
   e.preventDefault();
   const ahora = performance.now();
   if (ahora - ultimaRueda < 80) return;
   ultimaRueda = ahora;
+  const paso = 1 + Math.sign(e.deltaY) * 0.08;
+
+  // Desde el asiento: la rueda cambia el campo de visión (como unos prismáticos)
+  if (modoVista) {
+    if (miradaLibre) {
+      camara.fov = THREE.MathUtils.clamp(camara.fov * paso, 20, 90);
+      camara.updateProjectionMatrix();
+    }
+    return;
+  }
+
   const desplazamiento = camara.position.clone().sub(controles.target);
   const nueva = THREE.MathUtils.clamp(
-    desplazamiento.length() * (1 + Math.sign(e.deltaY) * 0.08),
+    desplazamiento.length() * paso,
     controles.minDistance,
     controles.maxDistance
   );
@@ -482,9 +605,17 @@ render.setAnimationLoop(() => {
   if (destino) {  // movimiento suave de la cámara
     camara.position.lerp(destino.pos, 0.08);
     controles.target.lerp(destino.target, 0.08);
-    if (camara.position.distanceTo(destino.pos) < 0.2) destino = null;
+    if (camara.position.distanceTo(destino.pos) < 0.2) {
+      camara.position.copy(destino.pos);
+      destino = null;
+      if (modoVista) iniciarMiradaLibre();
+    }
   }
-  controles.update();
+  if (modoVista && miradaLibre) {
+    camara.rotation.set(pitch, yaw, 0, "YXZ");  // girar la cabeza con el ratón
+  } else {
+    controles.update();
+  }
   render.render(escena, camara);
 });
 
