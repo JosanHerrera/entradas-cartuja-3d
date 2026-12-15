@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, traducirPagina } from "/i18n.js";
+traducirPagina();  // título, idioma de la página y aviso fijo
 
 // El evento sale de la dirección: /?evento=2. Si no hay ninguno, el 1
 const EVENTO_ID = Number(new URLSearchParams(location.search).get("evento")) || 1;
 const MAX_ASIENTOS = 8;  // el mismo límite que la API
-const TEXTO_AVISO = "Maqueta no oficial. Datos de demostración.";
+const TEXTO_AVISO = t("aviso");
 
 // CONFIRMADO: campo de 105 x 68 m
 const CAMPO = { largo: 105, ancho: 68 };
@@ -21,11 +23,12 @@ function fovParaPantalla() {
 }
 let FOV_NORMAL = fovParaPantalla();
 
+// Los nombres de las zonas salen de i18n.js (nombreZona)
 const ZONAS = {
-  preferencia: { nombre: "Preferencia", color: 0xe67e22 },
-  fondo:       { nombre: "Fondo",       color: 0x3498db },
-  gol_norte:   { nombre: "Gol Norte",   color: 0x2ecc71 },
-  gol_sur:     { nombre: "Gol Sur",     color: 0x9b59b6 },
+  preferencia: { color: 0xe67e22 },
+  fondo:       { color: 0x3498db },
+  gol_norte:   { color: 0x2ecc71 },
+  gol_sur:     { color: 0x9b59b6 },
 };
 
 // DEMO: cada nivel es una rampa. "altura" es la altura del borde de atrás;
@@ -195,8 +198,8 @@ function dibujarAsientos(malla, asientos) {
   filas.forEach((f, ri) => {
     const lista = porFila[f].sort((a, b) => a.numero - b.numero);
     const dx = g.ancho / lista.length;
-    const t = (ri + 0.5) / filas.length;               // 0 = fila de delante, 1 = la de atrás
-    const y = g.h0 + (g.h1 - g.h0) * t + 0.15;         // cada fila, más alta que la anterior
+    const fraccion = (ri + 0.5) / filas.length;        // 0 = fila de delante, 1 = la de atrás
+    const y = g.h0 + (g.h1 - g.h0) * fraccion + 0.15;  // cada fila, más alta que la anterior
     const z = malla.position.z + dz * (ri + 0.5);
     lista.forEach((a, ci) => {
       const x = malla.position.x - g.ancho / 2 + dx * (ci + 0.5);
@@ -234,7 +237,7 @@ async function entrarEnSector(malla) {
   );
   malla.parent.localToWorld(centro);  // de coordenadas de la tribuna a las del estadio
   const haciaCampo = new THREE.Vector3(-centro.x, 0, -centro.z).normalize();
-    const distancia = innerWidth < 700 ? 17 : 30;  // en el móvil en vertical, más cerca
+  const distancia = innerWidth < 700 ? 17 : 30;  // en el móvil en vertical, más cerca
   camaraSector = {
     target: centro.clone(),
     pos: centro.clone().addScaledVector(haciaCampo, distancia).add(new THREE.Vector3(0, distancia, 0)),
@@ -278,7 +281,7 @@ function vistaDesdeAsiento(i) {
 
 // Al llegar al asiento, la cabeza empieza mirando al campo y ya puedes girarla
 function iniciarMiradaLibre() {
-    camara.lookAt(0, 0, 0);  // apunta al centro del campo sin los límites de OrbitControls
+  camara.lookAt(0, 0, 0);  // apunta al centro del campo sin los límites de OrbitControls
   const e = new THREE.Euler().setFromQuaternion(camara.quaternion, "YXZ");
   yaw = e.y;
   pitch = e.x;
@@ -311,25 +314,24 @@ function crearCaja(css) {
 
 const leyenda = crearCaja("left:12px;bottom:12px;");
 leyenda.innerHTML =
-  Object.values(ZONAS)
-    .map(z => `<span style="color:#${z.color.toString(16).padStart(6, "0")}">■</span> ${z.nombre}`)
+  Object.entries(ZONAS)
+    .map(([zona, z]) => `<span style="color:#${z.color.toString(16).padStart(6, "0")}">■</span> ${nombreZona(zona)}`)
     .join("<br>") +
-  "<br><small>Doble clic en un sector para ver sus asientos</small>" +
-  "<br><small>En un asiento, pulsa V para ver desde ahí</small>" +
-  "<br><small>Desde el asiento: arrastra para girar, rueda para zoom</small>" +
-  "<br><span style='color:#2ecc71'>■</span> Libre <span style='color:#f1c40f'>■</span> Reservado " +
-  "<span style='color:#7f8c8d'>■</span> Ocupado <span style='color:#00d4ff'>■</span> Elegido " +
-  "<span style='color:#ff6fb5'>■</span> ♿ Accesible" +
-  "<br><small>Geometría estimada / demo</small>";
+  `<br><small>${t("ley_doble")}</small>` +
+  `<br><small>${t("ley_v")}</small>` +
+  `<br><small>${t("ley_girar")}</small>` +
+  `<br><span style='color:#2ecc71'>■</span> ${t("ley_libre")} <span style='color:#f1c40f'>■</span> ${t("ley_reservado")} ` +
+  `<span style='color:#7f8c8d'>■</span> ${t("ley_ocupado")} <span style='color:#00d4ff'>■</span> ${t("ley_elegido")} ` +
+  `<span style='color:#ff6fb5'>■</span> ${t("ley_accesible")}` +
+  `<br><small>${t("ley_geo")}</small>`;
 
-  
 // En pantallas pequeñas la leyenda empieza plegada y se abre con un botón
 const leyendaCompleta = leyenda.innerHTML;
 let leyendaAbierta = !(innerWidth < 700 || innerHeight < 500);
 function pintarLeyenda() {
   leyenda.innerHTML = (leyendaAbierta ? leyendaCompleta + "<br>" : "") +
     `<a id="alternar-leyenda" style="cursor:pointer;text-decoration:underline">` +
-    `${leyendaAbierta ? "Ocultar leyenda" : "ℹ Leyenda"}</a>`;
+    `${leyendaAbierta ? t("ley_ocultar") : t("ley_mostrar")}</a>`;
   leyenda.querySelector("#alternar-leyenda").addEventListener("click", () => {
     leyendaAbierta = !leyendaAbierta;
     pintarLeyenda();
@@ -343,10 +345,10 @@ const panel = crearCaja("right:12px;bottom:12px;display:none;min-width:180px;");
 if (innerWidth < 700) panel.style.bottom = "100px";  // en vertical, por encima del buscador
 const carrito = crearCaja("right:12px;top:36px;display:none;min-width:240px;max-width:280px;");
 const botonVolver = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
-botonVolver.textContent = "← Volver al estadio";
+botonVolver.textContent = t("volver_estadio");
 botonVolver.addEventListener("click", () => salirDelSector(true));
 const botonSector = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
-botonSector.textContent = "← Volver al sector";
+botonSector.textContent = t("volver_sector");
 botonSector.addEventListener("click", salirDeVista);
 
 // Botón "ver desde aquí": sale al tocar un asiento (en el móvil no hay tecla V)
@@ -357,18 +359,17 @@ botonVista.addEventListener("click", () => {
   if (asientoTocado >= 0 && asientoTocadoMalla === asientosMalla && !modoVista) vistaDesdeAsiento(asientoTocado);
 });
 
-
 // Pantallas estrechas (móvil en vertical): cada cuadro en su sitio para que no se apilen
 if (innerWidth < 700) {
   const columna = { left: "12px", transform: "none" };
   Object.assign(botonVolver.style, columna, { top: "92px" });
   Object.assign(botonSector.style, columna, { top: "92px" });
   Object.assign(botonVista.style, columna, { top: "136px" });
-
-}    Object.assign(carrito.style, {
+  Object.assign(carrito.style, {
     left: "12px", right: "12px", top: "auto", bottom: "100px", maxWidth: "none",
     maxHeight: "30vh", overflowY: "auto", fontSize: "12px", lineHeight: "1.4",
   });
+}
 
 // Selector de evento (arriba a la izquierda)
 const selectorEvento = crearCaja("left:12px;top:36px;");
@@ -376,13 +377,13 @@ try {
   const respuestaEventos = await fetch("/api/eventos");
   const eventos = await respuestaEventos.json();
   const opciones = eventos
-    .map((e) => `<option value="${e.id}"${e.id === EVENTO_ID ? " selected" : ""}>${e.nombre}</option>`)
+    .map((e) => `<option value="${e.id}"${e.id === EVENTO_ID ? " selected" : ""}>${nombreEvento(e.nombre)}</option>`)
     .join("");
   selectorEvento.innerHTML = `<select id="evento" style="padding:4px">${opciones}</select>`;
   const lista = selectorEvento.querySelector("#evento");
   lista.addEventListener("change", () => {
     if (reserva) {
-      avisar("Paga o espera a que caduque tu reserva antes de cambiar de evento");
+      avisar(t("av_cambiar_evento"));
       lista.value = String(EVENTO_ID);
       return;
     }
@@ -392,6 +393,9 @@ try {
   console.error(error);
   selectorEvento.style.display = "none";
 }
+
+// Botón de idioma ES | EN (no deja cambiar con una reserva en curso)
+montarBotonIdioma(() => reserva !== null, avisar);
 
 // Pantalla con las entradas compradas
 const pantallaEntradas = document.createElement("div");
@@ -417,10 +421,9 @@ addEventListener("keydown", (e) => {
   }
 });
 
-const euros = c => (c / 100).toFixed(2).replace(".", ",") + " €";
-const textoSector = d =>
-  `<b>Sector ${d.sector}</b><br>${ZONAS[d.zona].nombre} · ${d.nivel.replace("_", " ")}<br>` +
-  `${d.libres} libres de ${d.total}<br>Desde ${euros(d.precio_centimos)}`;
+const textoSector = (d) =>
+  `<b>${t("sector", { sector: d.sector })}</b><br>${nombreZona(d.zona)} · ${nombreNivel(d.nivel)}<br>` +
+  `${t("libres_de", { libres: d.libres, total: d.total })}<br>${t("desde", { precio: euros(d.precio_centimos) })}`;
 
 let temporizadorAviso = null;
 function avisar(texto) {
@@ -442,19 +445,19 @@ function pintarAsientos() {
 
 function alternarAsiento(i) {
   if (reserva) {
-    avisar("Tienes una reserva activa");
+    avisar(t("av_reserva_activa"));
     return;
   }
   const a = asientosMalla.userData.asientos[i];
   if (a.estado !== "libre") {
-    avisar("Ese asiento no está libre");
+    avisar(t("av_no_libre"));
     return;
   }
   if (seleccion.has(a.id)) {
     seleccion.delete(a.id);
   } else {
     if (seleccion.size >= MAX_ASIENTOS) {
-      avisar(`Máximo ${MAX_ASIENTOS} asientos por compra`);
+      avisar(t("av_maximo", { max: MAX_ASIENTOS }));
       return;
     }
     seleccion.set(a.id, a);
@@ -482,19 +485,19 @@ function actualizarCarrito() {
   let total = 0;
   const lineas = [...seleccion.values()].map((a) => {
     total += a.precio_centimos;
-    return `${a.sector} · Fila ${a.fila} · Asiento ${a.numero} · ${euros(a.precio_centimos)}`;
+    return t("linea_carrito", { sector: a.sector, fila: a.fila, numero: a.numero, precio: euros(a.precio_centimos) });
   });
   const pie = reserva
-    ? `Tiempo restante: <b id="cuenta">${formatoTiempo(reserva.caduca - new Date())}</b><br>` +
-      `<input id="email" type="email" placeholder="tu@email.com" ` +
+    ? `${t("tiempo_restante")} <b id="cuenta">${formatoTiempo(reserva.caduca - new Date())}</b><br>` +
+      `<input id="email" type="email" placeholder="${t("email_ph")}" ` +
       `style="margin:6px 0;padding:4px;width:100%;box-sizing:border-box"><br>` +
-      `<button id="pagar" style="cursor:pointer;padding:6px 10px">Pagar (simulado)</button>` +
-      `<br><small>No se cobra nada. No escribas datos reales de pago.</small>`
-    : `<button id="reservar" style="cursor:pointer;padding:6px 10px;margin-top:4px">Reservar 10 minutos</button>` +
-      `<br><a id="vaciar" style="cursor:pointer;text-decoration:underline">Vaciar selección</a>`;
+      `<button id="pagar" style="cursor:pointer;padding:6px 10px">${t("pagar")}</button>` +
+      `<br><small>${t("no_cobra")}</small>`
+    : `<button id="reservar" style="cursor:pointer;padding:6px 10px;margin-top:4px">${t("reservar")}</button>` +
+      `<br><a id="vaciar" style="cursor:pointer;text-decoration:underline">${t("vaciar")}</a>`;
   carrito.innerHTML =
-    `<b>${reserva ? "Tu reserva" : "Tu selección"} (${seleccion.size}/${MAX_ASIENTOS})</b><br>${lineas.join("<br>")}` +
-    `<br><b>Total: ${euros(total)}</b><br>${pie}`;
+    `<b>${reserva ? t("tu_reserva") : t("tu_seleccion")} (${seleccion.size}/${MAX_ASIENTOS})</b><br>${lineas.join("<br>")}` +
+    `<br><b>${t("total", { precio: euros(total) })}</b><br>${pie}`;
   carrito.querySelector("#vaciar")?.addEventListener("click", vaciarSeleccion);
   carrito.querySelector("#reservar")?.addEventListener("click", reservar);
   carrito.querySelector("#pagar")?.addEventListener("click", pagar);
@@ -523,13 +526,13 @@ async function reservar() {
       body: JSON.stringify({ session_id: SESION, asiento_ids: [...seleccion.keys()] }),
     });
     if (respuesta.status === 409) {
-      avisar("Alguien reservó antes algún asiento. Elige otros");
+      avisar(t("av_409"));
       vaciarSeleccion();
       await refrescarSector();
       return;
     }
     if (!respuesta.ok) {
-      avisar("No se pudo reservar. Inténtalo de nuevo");
+      avisar(t("av_reserva_error"));
       return;
     }
     const datos = await respuesta.json();
@@ -539,7 +542,7 @@ async function reservar() {
     await refrescarSector();
   } catch (error) {
     console.error(error);
-    avisar("No se pudo conectar con el servidor");
+    avisar(t("av_sin_servidor"));
   } finally {
     reservando = false;
   }
@@ -562,7 +565,7 @@ async function expirarReserva() {
   clearInterval(intervaloCuenta);
   reserva = null;
   seleccion.clear();
-  avisar("La reserva ha caducado");
+  avisar(t("av_caducada"));
   actualizarCarrito();
   await refrescarSector();
 }
@@ -572,7 +575,7 @@ async function pagar() {
   if (!reserva || pagando) return;
   const email = emailEscrito.trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    avisar("Escribe un email válido");
+    avisar(t("av_email"));
     return;
   }
   pagando = true;
@@ -587,7 +590,7 @@ async function pagar() {
       return;
     }
     if (!respuesta.ok) {
-      avisar("No se pudo completar el pago");
+      avisar(t("av_pago_error"));
       return;
     }
     const pedido = await respuesta.json();
@@ -599,33 +602,33 @@ async function pagar() {
     mostrarEntradas(pedido);
   } catch (error) {
     console.error(error);
-    avisar("No se pudo conectar con el servidor");
+    avisar(t("av_sin_servidor"));
   } finally {
     pagando = false;
   }
 }
 
 function mostrarEntradas(pedido) {
-  const tarjetas = pedido.entradas.map((t) => `
+  const tarjetas = pedido.entradas.map((ent) => `
     <div style="background:#111a33;border-radius:12px;padding:16px;width:210px;text-align:center">
-      <a href="/api/entradas/${t.qr_token}" target="_blank" rel="noopener">
-        <img src="/api/entradas/${t.qr_token}/qr.svg" alt="QR de la entrada" width="170" height="170"
+      <a href="/api/entradas/${ent.qr_token}" target="_blank" rel="noopener">
+        <img src="/api/entradas/${ent.qr_token}/qr.svg" alt="${t("qr_alt")}" width="170" height="170"
              style="background:#fff;padding:6px;border-radius:8px">
       </a>
       <div style="margin-top:8px;line-height:1.6">
-        <b>${ZONAS[t.zona].nombre}</b> · ${t.nivel.replace("_", " ")}<br>
-        Sector ${t.sector}<br>Fila ${t.fila} · Asiento ${t.numero}<br>${euros(t.precio_centimos)}<br>
-        <a href="/api/entradas/${t.qr_token}/qr.svg" download="entrada-${t.codigo_asiento}.svg"
-           style="color:#7fd1ff">Descargar QR</a>
+        <b>${nombreZona(ent.zona)}</b> · ${nombreNivel(ent.nivel)}<br>
+        ${t("ticket_sector", { sector: ent.sector })}<br>${t("asiento", { fila: ent.fila, numero: ent.numero })}<br>${euros(ent.precio_centimos)}<br>
+        <a href="/api/entradas/${ent.qr_token}/qr.svg" download="entrada-${ent.codigo_asiento}.svg"
+           style="color:#7fd1ff">${t("descargar_qr")}</a>
       </div>
     </div>`).join("");
   pantallaEntradas.innerHTML = `
     <div style="max-width:960px;margin:0 auto;color:#fff;font-family:system-ui,sans-serif">
-      <h2 style="margin-top:32px">¡Compra simulada completada!</h2>
-      <p>Pedido #${pedido.pedido_id} · Total ${euros(pedido.total_centimos)}<br>
-      <small>Maqueta no oficial. Entradas de demostración sin validez real.</small></p>
+      <h2 style="margin-top:32px">${t("compra_ok")}</h2>
+      <p>${t("pedido", { id: pedido.pedido_id, precio: euros(pedido.total_centimos) })}<br>
+      <small>${t("entradas_demo")}</small></p>
       <div style="display:flex;flex-wrap:wrap;gap:16px">${tarjetas}</div>
-      <button id="cerrar-entradas" style="cursor:pointer;padding:8px 14px;margin:24px 0">Cerrar</button>
+      <button id="cerrar-entradas" style="cursor:pointer;padding:8px 14px;margin:24px 0">${t("cerrar")}</button>
     </div>`;
   pantallaEntradas.querySelector("#cerrar-entradas").addEventListener("click", cerrarEntradas);
   pantallaEntradas.style.display = "block";
@@ -667,10 +670,10 @@ render.domElement.addEventListener("pointermove", (e) => {
     if (toque) {
       asientoSobre = toque.instanceId;
       const a = asientosMalla.userData.asientos[asientoSobre];
-      ponerTooltip(e, `Fila ${a.fila} · Asiento ${a.numero}<br>${a.estado} · ${euros(a.precio_centimos)}` +
-        (a.pmr ? "<br>♿ Plaza accesible" : "") +
-        (a.estado === "libre" ? "<br><small>Clic para elegir</small>" : "") +
-        "<br><small>V: ver desde aquí</small>");
+      ponerTooltip(e, `${t("asiento", { fila: a.fila, numero: a.numero })}<br>${t("estado_" + a.estado)} · ${euros(a.precio_centimos)}` +
+        (a.pmr ? `<br>${t("plaza_accesible")}` : "") +
+        (a.estado === "libre" ? `<br><small>${t("clic_elegir")}</small>` : "") +
+        `<br><small>${t("v_ver_aqui")}</small>`);
       if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x000000);
       sobre = null;
       return;
@@ -707,17 +710,17 @@ render.domElement.addEventListener("pointerup", (e) => {
   if (asientosMalla) {
     apuntar(e);
     const toque = rayo.intersectObject(asientosMalla)[0];
-        if (toque) {
+    if (toque) {
       asientoTocado = toque.instanceId;
       asientoTocadoMalla = asientosMalla;
       const a = asientosMalla.userData.asientos[asientoTocado];
-      botonVista.textContent = `👁 Ver desde Fila ${a.fila} · Asiento ${a.numero}`;
+      botonVista.textContent = t("ver_desde", { fila: a.fila, numero: a.numero });
       alternarAsiento(toque.instanceId);
       return;
     }
   }
 
-   // Si no, toque o clic en un sector (se calcula aquí: con el dedo no hay "pasar por encima" antes)
+  // Si no, toque o clic en un sector (se calcula aquí: con el dedo no hay "pasar por encima" antes)
   apuntar(e);
   const tocado = rayo.intersectObjects(mallasSector)[0];
   sobre = tocado ? tocado.object : null;
@@ -726,13 +729,13 @@ render.domElement.addEventListener("pointerup", (e) => {
   if (elegido) {
     elegido.material.emissive.setHex(0x886600);
     if (elegido.userData.bloqueado) {  // zona sin venta (la marca escenario.js)
-      panel.innerHTML = `<b>Sector ${elegido.userData.datos.sector}</b><br>Zona restringida<br>` +
-        `<small>No disponible para este concierto</small>`;
+      panel.innerHTML = `<b>${t("sector", { sector: elegido.userData.datos.sector })}</b><br>${t("zona_restringida")}<br>` +
+        `<small>${t("no_disponible_concierto")}</small>`;
     } else {
       panel.innerHTML = textoSector(elegido.userData.datos) +
-        `<br><button id="ver-asientos" style="cursor:pointer;padding:8px 12px;margin-top:6px">Ver asientos</button>`;
+        `<br><button id="ver-asientos" style="cursor:pointer;padding:8px 12px;margin-top:6px">${t("ver_asientos")}</button>`;
       const sectorTocado = elegido;
-            panel.querySelector("#ver-asientos").addEventListener("click", () => {
+      panel.querySelector("#ver-asientos").addEventListener("click", () => {
         panel.style.display = "none";  // el cuadro ya cumplió: no se queda tapando
         entrarEnSector(sectorTocado);
       });
@@ -776,7 +779,6 @@ render.domElement.addEventListener("wheel", (e) => {
   desplazamiento.setLength(nueva);
   camara.position.copy(controles.target).add(desplazamiento);
 }, { passive: false });
-
 
 // Pellizco con dos dedos: hace el mismo zoom que la rueda del ratón
 function aplicarZoom(paso) {
@@ -849,14 +851,14 @@ render.setAnimationLoop(() => {
       if (modoVista) iniciarMiradaLibre();
     }
   }
-    if (modoVista && miradaLibre) {
+  if (modoVista && miradaLibre) {
     camara.rotation.set(pitch, yaw, 0, "YXZ");  // girar la cabeza con el ratón
   } else if (modoVista) {
     camara.lookAt(controles.target);  // viajando al asiento: mira al campo sin límites
   } else {
     controles.update();
   }
-    botonVista.style.display = (asientosMalla && asientoTocadoMalla === asientosMalla && !modoVista) ? "block" : "none";
+  botonVista.style.display = (asientosMalla && asientoTocadoMalla === asientosMalla && !modoVista) ? "block" : "none";
   render.render(escena, camara);
 });
 
@@ -897,5 +899,5 @@ try {
   construirEstadio(await respuesta.json());
 } catch (error) {
   console.error(error);
-  document.getElementById("aviso").textContent = "No se pudieron cargar los sectores. ¿Está el servidor encendido?";
+  document.getElementById("aviso").textContent = t("av_sectores_error");
 }

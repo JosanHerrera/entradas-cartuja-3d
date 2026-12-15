@@ -1,6 +1,8 @@
 // Escenario de concierto y zonas sin venta.
 // main.js le pasa (en "app") lo que necesita del estadio.
 // Todo el dibujo es DEMO: medidas inventadas, sin ningún escenario real.
+import { t } from "/i18n.js";
+
 const COLOR_PISTA = 0x3b3552;      // el campo de fútbol se convierte en "pista"
 const COLOR_SIN_VENTA = 0x2b2f3a;  // sectores que no se venden (gris oscuro)
 
@@ -76,7 +78,7 @@ async function montarEscenario(app) {
       const toque = rayo.intersectObjects(app.mallasSector)[0];
       if (toque && toque.object.userData.bloqueado) {
         e.stopImmediatePropagation();
-        app.avisar("Zona sin venta: está detrás del escenario");
+        app.avisar(t("av_sin_venta"));
       }
     }, true);
   }
@@ -87,7 +89,7 @@ async function montarEscenario(app) {
     cartel.style.cssText = "position:fixed;display:none;pointer-events:none;z-index:5;" +
       "background:#000d;border:1px solid #555;padding:6px 10px;border-radius:6px;" +
       "font-size:13px;line-height:1.4;";
-    cartel.textContent = "Zona restringida · no disponible para este concierto";
+    cartel.textContent = t("cartel_restringida");
     document.body.appendChild(cartel);
 
     const rayo2 = new THREE.Raycaster();
@@ -161,7 +163,6 @@ async function montarEscenario(app) {
   const nota = document.createElement("div");
   nota.style.cssText = "position:fixed;left:12px;top:96px;max-width:260px;background:#000c;" +
     "padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.5;z-index:2;";
-  nota.textContent = "Concierto: escenario en el lado Gol Norte y pista de pie (demo). " +
-    "Los sectores en gris oscuro no están a la venta.";
-    if (innerWidth >= 700) document.body.appendChild(nota);  // en el móvil estorba
+  nota.textContent = t("nota_concierto");
+  document.body.appendChild(nota);
 }

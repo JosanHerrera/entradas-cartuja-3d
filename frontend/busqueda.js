@@ -1,5 +1,7 @@
 // Cuadro de búsqueda en lenguaje natural.
 // main.js le pasa (en "app") las funciones que necesita del estadio.
+import { t } from "/i18n.js";
+
 export function iniciarBusqueda(app) {
   const caja = document.createElement("div");
   caja.style.cssText =
@@ -15,15 +17,15 @@ export function iniciarBusqueda(app) {
   const campo = document.createElement("input");
   campo.type = "text";
   campo.maxLength = 200;
-  campo.placeholder = "Ej.: 2 juntas, centradas, menos de 60 €";
+  campo.placeholder = t("bus_ph");
   campo.style.cssText = "flex:1;padding:6px;min-width:0;";
   const boton = document.createElement("button");
-  boton.textContent = "Buscar";
+  boton.textContent = t("bus_buscar");
   boton.style.cssText = "cursor:pointer;padding:6px 10px;";
   fila.append(campo, boton);
 
   const nota = document.createElement("small");
-  nota.textContent = "Búsqueda por reglas (sin IA externa). Solo propone asientos libres.";
+  nota.textContent = t("bus_nota");
 
   caja.append(resultado, fila, nota);
   document.body.appendChild(caja);
@@ -40,21 +42,21 @@ export function iniciarBusqueda(app) {
     const numeros = p.asientos.map((a) => a.numero);
     const precios = new Set(p.asientos.map((a) => a.precio_centimos));
     const donde = filas.length === 1
-      ? `fila ${filas[0]}, asiento${numeros.length > 1 ? "s" : ""} ${numeros.join(", ")}`
-      : p.asientos.map((a) => `fila ${a.fila} asiento ${a.numero}`).join(" · ");
-    const cadaUno = precios.size === 1 ? `${app.euros([...precios][0])} cada uno · ` : "";
-    return `Sector ${p.sector}, ${donde} · ${cadaUno}total ${app.euros(p.total_centimos)}`;
+      ? t(numeros.length > 1 ? "bus_fila_varios" : "bus_fila_uno", { fila: filas[0], numeros: numeros.join(", ") })
+      : p.asientos.map((a) => t("bus_fila_suelto", { fila: a.fila, numero: a.numero })).join(" · ");
+    const cadaUno = precios.size === 1 ? t("bus_cada_uno", { precio: app.euros([...precios][0]) }) : "";
+    return t("bus_descripcion", { sector: p.sector, donde, cada: cadaUno, total: app.euros(p.total_centimos) });
   }
 
   // Lleva la cámara al sector y marca los asientos propuestos
   async function elegir(p) {
     if (app.hayReserva()) {
-      app.avisar("Tienes una reserva activa");
+      app.avisar(t("av_reserva_activa"));
       return;
     }
     const malla = app.sectores.find((m) => m.userData.datos.sector === p.sector);
     if (!malla) {
-      app.avisar("No encuentro ese sector");
+      app.avisar(t("bus_no_sector"));
       return;
     }
     app.vaciarSeleccion();
@@ -77,7 +79,7 @@ export function iniciarBusqueda(app) {
     const cabecera = document.createElement("div");
     cabecera.style.cssText = "display:flex;justify-content:space-between;gap:8px;";
     const botonCerrar = document.createElement("button");
-    botonCerrar.textContent = "✕ Cerrar";
+    botonCerrar.textContent = t("bus_cerrar");
     botonCerrar.style.cssText = "cursor:pointer;padding:2px 8px;flex:none;";
     botonCerrar.addEventListener("click", cerrar);
     cabecera.append(linea(datos.entendido, "color:#9fd3ff"), botonCerrar);
@@ -87,7 +89,7 @@ export function iniciarBusqueda(app) {
     datos.propuestas.forEach((p, i) => {
       const b = document.createElement("button");
       b.style.cssText = "display:block;width:100%;text-align:left;margin:4px 0;padding:6px;cursor:pointer;";
-      b.textContent = `Opción ${i + 1}: ${describir(p)}`;
+      b.textContent = t("bus_opcion", { n: i + 1, desc: describir(p) });
       b.addEventListener("click", () => elegir(p));
       resultado.append(b);
     });
@@ -99,21 +101,21 @@ export function iniciarBusqueda(app) {
     if (!q || buscando) return;
     buscando = true;
     boton.disabled = true;
-    boton.textContent = "Buscando…";
+    boton.textContent = t("bus_buscando");
     try {
       const respuesta = await fetch(`/api/eventos/${app.eventoId}/buscar?q=${encodeURIComponent(q)}`);
       if (!respuesta.ok) {
-        resultado.replaceChildren(linea("No se pudo buscar. Inténtalo de nuevo"));
+        resultado.replaceChildren(linea(t("bus_error")));
         return;
       }
       mostrar(await respuesta.json());
     } catch (error) {
       console.error(error);
-      resultado.replaceChildren(linea("No se pudo conectar con el servidor"));
+      resultado.replaceChildren(linea(t("av_sin_servidor")));
     } finally {
       buscando = false;
       boton.disabled = false;
-      boton.textContent = "Buscar";
+      boton.textContent = t("bus_buscar");
     }
   }
 
