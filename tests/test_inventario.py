@@ -14,3 +14,12 @@ def test_codigos_unicos():
 def test_asientos_nuevos_oficiales():
     nuevos = [a for a in generar() if a[2] == "baja_nueva"]
     assert len(nuevos) == 15430
+
+    
+
+def test_todos_tienen_sector():
+    assert all(a[3] for a in generar())
+
+
+def test_numero_de_sectores():
+    assert len({a[3] for a in generar()}) == 198
