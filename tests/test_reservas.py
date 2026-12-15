@@ -32,3 +32,13 @@ def test_estado_reservado(client):
     estados = {a["numero"]: a["estado"] for a in datos}
     assert estados[1] == "reservado"
     assert estados[2] == "libre"
+
+    
+
+def test_sectores_cuentan_libres(client):
+    reservar(client, "sesion-0001", [1])
+    sectores = client.get("/api/eventos/1/sectores").json()
+    assert len(sectores) == 1
+    assert sectores[0]["total"] == 3
+    assert sectores[0]["libres"] == 2
+    assert sectores[0]["precio_centimos"] == 24000

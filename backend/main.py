@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from datetime import timedelta
 from pydantic import BaseModel, Field
-from sqlalchemy import delete
+from sqlalchemy import delete, func
 from sqlalchemy.exc import IntegrityError
 
 from fastapi import HTTPException
@@ -109,6 +109,39 @@ def reservar(evento_id: int, datos: ReservaIn, db: Session = Depends(get_db)):
         raise HTTPException(409, "Algún asiento ya está reservado")
     return {"asiento_ids": sorted(ids), "caduca": caduca.isoformat()}
 
+
+@app.get("/api/eventos/{evento_id}/sectores")
+def listar_sectores(evento_id: int, db: Session = Depends(get_db)):
+    if db.get(Event, evento_id) is None:
+        raise HTTPException(404, "Evento no encontrado")
+
+    totales = db.execute(
+        select(Seat.sector, Seat.zona, Seat.nivel, func.count())
+        .group_by(Seat.sector, Seat.zona, Seat.nivel)
+        .order_by(Seat.sector)
+    ).all()
+    vendidos = dict(db.execute(
+        select(Seat.sector, func.count())
+        .join(Ticket, Ticket.seat_id == Seat.id)
+        .where(Ticket.event_id == evento_id)
+        .group_by(Seat.sector)
+    ).all())
+    reservados = dict(db.execute(
+        select(Seat.sector, func.count())
+        .join(Hold, Hold.seat_id == Seat.id)
+        .where(Hold.event_id == evento_id, Hold.expires_at > ahora())
+        .group_by(Seat.sector)
+    ).all())
+    precios = {(p.zona, p.nivel): p.precio_centimos
+               for p in db.scalars(select(PriceCategory)
+                                   .where(PriceCategory.event_id == evento_id))}
+
+    return [
+        {"sector": s, "zona": z, "nivel": n, "total": t,
+         "libres": t - vendidos.get(s, 0) - reservados.get(s, 0),
+         "precio_centimos": precios[(z, n)]}
+        for s, z, n, t in totales
+    ]
 
 
 from pathlib import Path  # noqa: E402
