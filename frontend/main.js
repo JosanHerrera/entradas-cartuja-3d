@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, traducirPagina } from "/i18n.js";
 import { construirOvalo } from "/oval.js";
-import { aplicarCesped, crearSuelo, crearBloom } from "/ambiente.js";
+import { aplicarCesped, crearSuelo, crearBloom, crearPorteriasYVallas } from "/ambiente.js";
 import { prepararFotos, fotoMasCercana, cargarFoto, mostrarFoto, ocultarFoto } from "/vistas360.js";
 traducirPagina();  // título, idioma de la página y aviso fijo
 
@@ -103,6 +103,7 @@ campo.rotation.x = -Math.PI / 2;
 escena.add(campo);
 aplicarCesped(campo, CAMPO);
 crearSuelo(escena);
+crearPorteriasYVallas(escena, CAMPO);
 const compositor = await crearBloom(render, escena, camara);
 
 // ---------- Estado ----------

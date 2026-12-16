@@ -78,3 +78,82 @@ export async function crearBloom(render, escena, camara) {
     return null;
   }
 }
+
+// Porterías de neón y vallas LED con publicidad de marcas inventadas
+const ANUNCIOS = [
+  ["PALCO", "#ff2a55"], ["NEXA", "#19e6ff"], ["VOLTA", "#ffd23d"], ["ORBITA", "#8f6bff"],
+  ["SOLERA", "#35ffa0"], ["TURBO COLA", "#ff8a1f"], ["AZULEJO BANK", "#4da3ff"], ["LUMEN", "#ff4fd8"],
+];
+
+function texturaVallas(largoM, ancho, altoM) {
+  const PX = 40;                                  // píxeles por metro
+  const l = document.createElement("canvas");
+  l.width = Math.round(largoM * PX); l.height = Math.round(altoM * PX);
+  const c = l.getContext("2d");
+  const n = Math.max(1, Math.round(largoM / 50));  // un rótulo cada ~36 m
+  const w = l.width / n;
+  c.font = `bold ${Math.round(l.height * 0.42)}px Arial, sans-serif`;
+  if ("letterSpacing" in c) c.letterSpacing = "6px";
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillStyle = "rgba(255,255,255,0.55)";
+  for (let i = 0; i < n; i++) c.fillText("ESTADIO LA CARTUJA", i * w + w / 2, l.height / 2 + 2);
+  c.fillStyle = "rgba(255,255,255,0.28)";
+  c.fillRect(0, 4, l.width, 3);
+  c.fillRect(0, l.height - 7, l.width, 3);
+  const t = new THREE.CanvasTexture(l);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+export function crearPorteriasYVallas(escena, CAMPO) {
+  const g = new THREE.Group();
+  g.name = "adornosCampo";
+  const mx = CAMPO.largo / 2, mz = CAMPO.ancho / 2;
+
+  // Publicidad pintada en el suelo (se lee desde arriba), alrededor del campo
+  const ALTO = 5.4;
+  const pegatina = (largo, x, z, giroY, k) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(largo, ALTO),
+      new THREE.MeshBasicMaterial({ map: texturaVallas(largo, k, ALTO), transparent: true, depthWrite: false, toneMapped: false }));
+    m.rotation.order = "YXZ";
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.y = giroY;
+    m.position.set(x, 0.04, z);
+    g.add(m);
+  };
+  const Z = mz + 4.1, X = mx + 6.5;
+  pegatina(2 * mx + 8, 0, Z, 0, 0);
+  pegatina(2 * mx + 8, 0, -Z, 0, 3);
+  pegatina(2 * mz - 12, X, 0, Math.PI / 2, 5);
+  pegatina(2 * mz - 12, -X, 0, -Math.PI / 2, 1);
+
+  // Porterías
+  const luz = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  const redMat = new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.55 });
+  const A = 7.32, H = 2.44, P = 2.2;
+  for (const lado of [-1, 1]) {
+    const x0 = lado * mx;
+    const xf = x0 + lado * P;
+    const poste = (y0, y1, x, z) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, y1 - y0, 8), luz);
+      m.position.set(x, (y0 + y1) / 2, z);
+      g.add(m);
+    };
+    poste(0, H, x0, -A / 2); poste(0, H, x0, A / 2);
+    const larg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, A, 8), luz);
+    larg.rotation.x = Math.PI / 2; larg.position.set(x0, H, 0); g.add(larg);
+    const pts = [];
+    const lin = (a, b) => pts.push(new THREE.Vector3(...a), new THREE.Vector3(...b));
+    for (let z = -A / 2; z <= A / 2 + 0.01; z += 0.5) { lin([x0, H, z], [xf, 1.2, z]); lin([xf, 1.2, z], [xf, 0, z]); }
+    for (let y = 0; y <= H + 0.01; y += 0.4) lin([xf, Math.min(y, 1.2), -A / 2], [xf, Math.min(y, 1.2), A / 2]);
+    for (const z of [-A / 2, A / 2]) {
+      for (let y = 0; y <= H + 0.01; y += 0.4) lin([x0, y, z], [xf, Math.min(y, 1.2) * 0 + (y < 1.2 ? y : 1.2), z]);
+      lin([x0, H, z], [xf, 1.2, z]); lin([xf, 1.2, z], [xf, 0, z]);
+    }
+    const linea = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), redMat);
+    g.add(linea);
+  }
+  escena.add(g);
+  return g;
+}

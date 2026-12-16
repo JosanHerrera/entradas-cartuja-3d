@@ -135,6 +135,7 @@ async function montarEscenario(app) {
   app.campo.material.map = null;        // la pista no lleva el dibujo del césped
   app.campo.material.emissive.setHex(0x000000);
   app.campo.material.needsUpdate = true;
+  app.escena.getObjectByName("adornosCampo")?.traverse((o) => { o.visible = false; });
   app.campo.material.color.setHex(COLOR_PISTA);
   const mitadLargo = app.campo.geometry.parameters.width / 2;  // el campo mide 105 m
   const x0 = -mitadLargo - 2.5;  // centro del escenario: cruza la línea de fondo, lado Gol Norte
