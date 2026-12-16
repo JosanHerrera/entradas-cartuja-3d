@@ -4,6 +4,8 @@ import * as THREE from "three";
 
 const RADIO_ESQUINA = 18;       // DEMO: curvatura de las esquinas del anillo
 const HUECO = 0.6;              // pasillo entre sectores
+const PALCO_PROF = 6;         // DEMO: fondo de la fila de palcos
+const PALCO_ALTO = 6;         // DEMO: altura de la fila de palcos
 const SEGMENTO_ARCO = 1.0;      // metros entre puntos al muestrear una esquina
 
 // Contorno interior del anillo (rectángulo con esquinas redondeadas), recorrido a la izquierda
@@ -105,6 +107,114 @@ function texturaAsientos() {
   return t;
 }
 
+
+// Franja vertical que sigue el contorno (a una distancia d del borde del campo), entre alturas y0 e y1
+function franjaVertical(contorno, sa, sb, d, y0, y1) {
+  const n = Math.max(1, Math.ceil((sb - sa) / 1.5));
+  const pos = [], idx = [], uv = [];
+  for (let j = 0; j <= n; j++) {
+    const p = contorno.en(sa + ((sb - sa) * j) / n);
+    const x = p.x + p.nx * d, z = p.z + p.nz * d;
+    pos.push(x, y0, z, x, y1, z);
+    uv.push(j / n, 0, j / n, 1);
+  }
+  for (let j = 0; j < n; j++) { const a = 2 * j; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// Franja horizontal (suelo o techo) entre dos distancias d0 y d1, a altura y
+function franjaHorizontal(contorno, sa, sb, d0, d1, y) {
+  const n = Math.max(1, Math.ceil((sb - sa) / 1.5));
+  const pos = [], idx = [];
+  for (let j = 0; j <= n; j++) {
+    const p = contorno.en(sa + ((sb - sa) * j) / n);
+    pos.push(p.x + p.nx * d0, y, p.z + p.nz * d0, p.x + p.nx * d1, y, p.z + p.nz * d1);
+  }
+  for (let j = 0; j < n; j++) { const a = 2 * j; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// Interior cálido del palco: degradado de luz ámbar (más claro arriba) con estantes
+function texturaPalco() {
+  const l = document.createElement("canvas");
+  l.width = 64; l.height = 128;
+  const c = l.getContext("2d");
+  const g = c.createLinearGradient(0, 0, 0, 128);   // arriba = v 1
+  g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, "#e9edf5"); g.addColorStop(1, "#6b7388");
+  c.fillStyle = g; c.fillRect(0, 0, 64, 128);
+  c.fillStyle = "rgba(60,70,90,0.45)";
+  c.fillRect(0, 70, 64, 4);
+  c.fillRect(0, 96, 64, 3);
+  const t = new THREE.CanvasTexture(l);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Fila de palcos con cristaleras: una cabina de cristal por tramo, con luz cálida y sofás dentro
+function construirPalcos(grupo, contorno, desde, hasta, d0, y0, mats) {
+  const d1 = d0 + PALCO_PROF, y1 = y0 + PALCO_ALTO;
+  const largo = hasta - desde - HUECO;
+  const n = Math.max(2, Math.round(largo / 7));
+  const ancho = largo / n;
+  const lineas = [];
+  const linea = (a, b) => lineas.push(a, b);
+  for (let i = 0; i < n; i++) {
+    const sa = desde + HUECO / 2 + ancho * i, sb = sa + ancho;
+    // cristal delantero, pared cálida del fondo, suelo y techo
+    grupo.add(new THREE.Mesh(franjaVertical(contorno, sa, sb, d0, y0, y1), mats.cristal));
+    grupo.add(new THREE.Mesh(franjaVertical(contorno, sa, sb, d1 - 0.6, y0, y1), mats.pared));
+    grupo.add(new THREE.Mesh(franjaHorizontal(contorno, sa, sb, d0, d1, y0 + 0.05), mats.suelo));
+    grupo.add(new THREE.Mesh(franjaHorizontal(contorno, sa, sb, d0, d1, y1), mats.techo));
+    grupo.add(new THREE.Mesh(franjaHorizontal(contorno, sa, sb, d0 + 0.3, d1 - 0.5, y1 - 0.08), mats.lampara));
+    // tabiques oscuros a ambos lados de la cabina (se ve claramente cada palco)
+    for (const sx of [sa, sb]) {
+      const p = contorno.en(sx);
+      const q = (d, y) => [p.x + p.nx * d, y, p.z + p.nz * d];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute([...q(d0, y0), ...q(d1, y0), ...q(d1, y1), ...q(d0, y1)], 3));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      g.computeVertexNormals();
+      grupo.add(new THREE.Mesh(g, mats.tabique));
+    }
+    // marcos: contorno del cristal, travesaño y montantes
+    const pts = (d, y) => {
+      const m = Math.max(1, Math.ceil((sb - sa) / 1.5));
+      const r = [];
+      for (let j = 0; j <= m; j++) { const p = contorno.en(sa + ((sb - sa) * j) / m); r.push(new THREE.Vector3(p.x + p.nx * d, y, p.z + p.nz * d)); }
+      return r;
+    };
+    for (const y of [y0 + 0.05, y0 + PALCO_ALTO * 0.62, y1]) {
+      const r = pts(d0, y);
+      for (let j = 0; j < r.length - 1; j++) linea(r[j], r[j + 1]);
+    }
+    for (const s of [sa, sb]) {
+      const p = contorno.en(s);
+      linea(new THREE.Vector3(p.x + p.nx * d0, y0, p.z + p.nz * d0), new THREE.Vector3(p.x + p.nx * d0, y1, p.z + p.nz * d0));
+    }
+    // mobiliario: sofá y mesa baja, orientados al campo
+    const c = contorno.en((sa + sb) / 2);
+    const giro = Math.atan2(-c.tz, c.tx);
+    const sofa = new THREE.Mesh(new THREE.BoxGeometry(Math.min(ancho * 0.7, 4.2), 0.9, 1.1), mats.sofa);
+    sofa.position.set(c.x + c.nx * (d1 - 1.7), y0 + 0.5, c.z + c.nz * (d1 - 1.7));
+    sofa.rotation.y = giro;
+    grupo.add(sofa);
+    const mesa = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.45, 0.9), mats.mesa);
+    mesa.position.set(c.x + c.nx * (d0 + 1.9), y0 + 0.3, c.z + c.nz * (d0 + 1.9));
+    mesa.rotation.y = giro;
+    grupo.add(mesa);
+  }
+  const lg = new THREE.BufferGeometry().setFromPoints(lineas);
+  grupo.add(new THREE.LineSegments(lg, mats.marco));
+}
+
 export function construirOvalo({ sectores, CAMPO, DIST_LATERAL, DIST_GOL, ORDEN_NIVELES, NIVELES, ZONAS, escena }) {
   const contorno = crearContorno(CAMPO.largo / 2 + DIST_GOL, CAMPO.ancho / 2 + DIST_LATERAL);
   const grupos = {};
@@ -115,14 +225,32 @@ export function construirOvalo({ sectores, CAMPO, DIST_LATERAL, DIST_GOL, ORDEN_
   const puntos = texturaAsientos();
   const mallas = [];
   const lineasMat = new THREE.LineBasicMaterial({ color: 0x6ff3ff, transparent: true, opacity: 0.85 });
+  const mats = {
+    cristal: new THREE.MeshStandardMaterial({ color: 0x2f5f8a, emissive: 0x041224, transparent: true, opacity: 0.16, roughness: 0.1, metalness: 0.4, side: THREE.DoubleSide, depthWrite: false }),
+    pared: new THREE.MeshBasicMaterial({ map: texturaPalco(), color: 0x98a0ae, side: THREE.DoubleSide }),
+    suelo: new THREE.MeshStandardMaterial({ color: 0x1a1226, roughness: 0.5, side: THREE.DoubleSide }),
+    techo: new THREE.MeshStandardMaterial({ color: 0x1c3358, emissive: 0x0a1a33, roughness: 0.5, side: THREE.DoubleSide }),
+    lampara: new THREE.MeshBasicMaterial({ color: 0xa9b0bd, side: THREE.DoubleSide }),
+    sofa: new THREE.MeshStandardMaterial({ color: 0x6b1e30, emissive: 0x2a0a14, roughness: 0.7 }),
+    mesa: new THREE.MeshStandardMaterial({ color: 0xffc27a, emissive: 0x8a5a20, roughness: 0.4 }),
+    marco: new THREE.LineBasicMaterial({ color: 0xd2e6f5, transparent: true, opacity: 0.75 }),
+    tabique: new THREE.MeshStandardMaterial({ color: 0x0c1730, roughness: 0.6, side: THREE.DoubleSide }),
+  };
 
   ORDEN_ZONAS.forEach((zona, zi) => {
     const desde = contorno.limites[zi], hasta = contorno.limites[zi + 1];
     let offset = 0;
     let alturaPrevia = 0;
+    let extra = 0;                    // altura que suma la fila de palcos a los niveles de arriba
     for (const nivel of ORDEN_NIVELES) {
+      if (nivel === "alta_inferior") {
+        construirPalcos(grupo, contorno, desde, hasta, offset, alturaPrevia, mats);
+        offset += PALCO_PROF;
+        alturaPrevia += PALCO_ALTO;
+        extra = PALCO_ALTO;
+      }
       const dim = NIVELES[nivel];
-      const h0 = alturaPrevia, h1 = dim.altura;
+      const h0 = alturaPrevia, h1 = dim.altura + extra;
       alturaPrevia = h1;
       const lista = grupos[`${zona}|${nivel}`];
       if (!lista) {
