@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, traducirPagina } from "/i18n.js";
+import { construirOvalo } from "/oval.js";
+import { aplicarCesped, crearSuelo, crearBloom } from "/ambiente.js";
 import { prepararFotos, fotoMasCercana, cargarFoto, mostrarFoto, ocultarFoto } from "/vistas360.js";
 traducirPagina();  // título, idioma de la página y aviso fijo
 
@@ -26,10 +28,10 @@ let FOV_NORMAL = fovParaPantalla();
 
 // Los nombres de las zonas salen de i18n.js (nombreZona)
 const ZONAS = {
-  preferencia: { color: 0xe67e22 },
-  fondo:       { color: 0x3498db },
-  gol_norte:   { color: 0x2ecc71 },
-  gol_sur:     { color: 0x9b59b6 },
+  preferencia: { color: 0xd6153b },
+  fondo:       { color: 0xc4122f },
+  gol_norte:   { color: 0x1f4dff },
+  gol_sur:     { color: 0x2a63ff },
 };
 
 // DEMO: cada nivel es una rampa. "altura" es la altura del borde de atrás;
@@ -70,7 +72,7 @@ const SESION = (() => {
 })();
 
 const escena = new THREE.Scene();
-escena.background = new THREE.Color(0x0b1020);
+escena.background = new THREE.Color(0x000000);
 
 const camara = new THREE.PerspectiveCamera(FOV_NORMAL, innerWidth / innerHeight, 0.1, 2000);
 camara.position.copy(VISTA_GENERAL);
@@ -88,8 +90,8 @@ controles.maxDistance = 500;
 controles.enableDamping = true;
 controles.enableZoom = false;  // el zoom lo hacemos nosotros, más abajo
 
-escena.add(new THREE.AmbientLight(0xffffff, 0.8));
-const sol = new THREE.DirectionalLight(0xffffff, 1.2);
+escena.add(new THREE.AmbientLight(0x9db4ff, 0.7));
+const sol = new THREE.DirectionalLight(0xdfe8ff, 1.1);
 sol.position.set(100, 200, 80);
 escena.add(sol);
 
@@ -99,6 +101,9 @@ const campo = new THREE.Mesh(
 );
 campo.rotation.x = -Math.PI / 2;
 escena.add(campo);
+aplicarCesped(campo, CAMPO);
+crearSuelo(escena);
+const compositor = await crearBloom(render, escena, camara);
 
 // ---------- Estado ----------
 const mallasSector = [];      // los sectores, para saber cuál toca el ratón
@@ -121,60 +126,15 @@ let sectorAbierto = null;     // sector en el que estás dentro
 let reservando = false;       // evita pulsar el botón dos veces seguidas
 let pagando = false;          // lo mismo para el botón de pagar
 let emailEscrito = "";        // el email se conserva aunque se redibuje el cuadro
+const USAR_FOTOS = false;      // true = vista con fotos de Blender (desactivada)
 let tipoEvento = null;        // "futbol" o "concierto" (las fotos realistas solo existen de fútbol)
 let fotoActual = null;        // foto 360° del asiento desde el que miras (null = vista 3D de siempre)
 let numeroFoto = 0;           // para ignorar fotos que llegan tarde, cuando ya saliste de la vista
 
 // ---------- Sectores ----------
 function construirEstadio(sectores) {
-  const grupos = {};
-  for (const s of sectores) {
-    (grupos[`${s.zona}|${s.nivel}`] ??= []).push(s);
-  }
-  for (const [zona, col] of Object.entries(COLOCACION)) {
-    const g = new THREE.Group();
-    let offset = col.dist;
-    let alturaPrevia = 0;  // el borde de delante de cada rampa continúa la anterior
-    for (const nivel of ORDEN_NIVELES) {
-      const lista = grupos[`${zona}|${nivel}`];
-      if (!lista) continue;
-      lista.sort((a, b) => a.sector.localeCompare(b.sector));
-      const dim = NIVELES[nivel];
-      const h0 = alturaPrevia;
-      const h1 = dim.altura;
-      alturaPrevia = h1;
-      const ancho = col.largo / lista.length;
-      const anchoSector = ancho - 0.6;
-      const color = new THREE.Color(ZONAS[zona].color).multiplyScalar(dim.tono);
-
-      // Perfil de la rampa vista de lado: (distancia, altura)
-      const perfil = new THREE.Shape();
-      perfil.moveTo(0, 0);
-      perfil.lineTo(dim.profundidad, 0);
-      perfil.lineTo(dim.profundidad, h1);
-      perfil.lineTo(0, h0);
-      perfil.closePath();
-
-      lista.forEach((s, i) => {
-        const geo = new THREE.ExtrudeGeometry(perfil, { depth: anchoSector, bevelEnabled: false });
-        geo.translate(0, 0, -anchoSector / 2);
-        geo.rotateY(-Math.PI / 2);  // la profundidad pasa al eje Z y el ancho al eje X
-        const malla = new THREE.Mesh(
-          geo,
-          new THREE.MeshStandardMaterial({ color: color.clone(), emissive: 0x000000 })
-        );
-        malla.position.set(-col.largo / 2 + ancho * (i + 0.5), 0, offset);
-        malla.userData.datos = s;
-        malla.userData.geo = { ancho: anchoSector, profundidad: dim.profundidad, h0, h1 };
-        g.add(malla);
-        mallasSector.push(malla);
-      });
-      offset += dim.profundidad;
-    }
-    g.position.set(...col.pos);
-    g.rotation.y = col.giro;
-    escena.add(g);
-  }
+  const r = construirOvalo({ sectores, CAMPO, DIST_LATERAL, DIST_GOL, ORDEN_NIVELES, NIVELES, ZONAS, escena });
+  mallasSector.push(...r.mallas);
 }
 
 // ---------- Asientos de un sector ----------
@@ -183,7 +143,7 @@ const colorDe = (a) => seleccion.has(a.id) ? COLOR_ELEGIDO
   : (a.pmr && a.estado === "libre") ? COLOR_PMR : COLORES_ASIENTO[a.estado];
 
 function dibujarAsientos(malla, asientos) {
-  const g = malla.userData.geo;  // ancho, profundidad, h0, h1 de la rampa
+  const g = malla.userData.geo;  // tramo del anillo, profundidad y alturas de la rampa
   const porFila = {};
   for (const a of asientos) (porFila[a.fila] ??= []).push(a);
   const filas = Object.keys(porFila).map(Number).sort((a, b) => a - b);
@@ -195,19 +155,26 @@ function dibujarAsientos(malla, asientos) {
   );
   const m = new THREE.Matrix4();
   const color = new THREE.Color();
+  const eje = new THREE.Vector3(0, 1, 0);
+  const posicion = new THREE.Vector3();
+  const giro = new THREE.Quaternion();
+  const escala = new THREE.Vector3();
   const orden = [];
   let k = 0;
   const dz = g.profundidad / filas.length;
 
   filas.forEach((f, ri) => {
     const lista = porFila[f].sort((a, b) => a.numero - b.numero);
-    const dx = g.ancho / lista.length;
     const fraccion = (ri + 0.5) / filas.length;        // 0 = fila de delante, 1 = la de atrás
     const y = g.h0 + (g.h1 - g.h0) * fraccion + 0.15;  // cada fila, más alta que la anterior
-    const z = malla.position.z + dz * (ri + 0.5);
+    const fondo = g.offset + dz * (ri + 0.5);          // distancia desde el borde interior del anillo
     lista.forEach((a, ci) => {
-      const x = malla.position.x - g.ancho / 2 + dx * (ci + 0.5);
-      m.makeScale(dx * 0.75, 1, dz * 0.7).setPosition(x, y, z);
+      const p = g.contorno.en(g.sa + ((g.sb - g.sa) * (ci + 0.5)) / lista.length);
+      const hueco = ((g.sb - g.sa) / lista.length) * (1 + fondo * p.k);  // las filas de fuera son más largas en las esquinas
+      posicion.set(p.x + p.nx * fondo, y, p.z + p.nz * fondo);
+      giro.setFromAxisAngle(eje, Math.atan2(-p.tz, p.tx));
+      escala.set(hueco * 0.75, 1, dz * 0.7);
+      m.compose(posicion, giro, escala);
       inst.setMatrixAt(k, m);
       inst.setColorAt(k, color.setHex(colorDe(a)));
       orden[k] = a;
@@ -215,7 +182,7 @@ function dibujarAsientos(malla, asientos) {
     });
   });
   inst.userData.asientos = orden;
-  malla.parent.add(inst);  // misma posición y giro que la tribuna
+  escena.add(inst);
   asientosMalla = inst;
 }
 
@@ -233,13 +200,7 @@ async function entrarEnSector(malla) {
   // solo se refrescan los colores y la cámara no se mueve
   if (modoVista) return;
 
-  const g = malla.userData.geo;
-  const centro = new THREE.Vector3(
-    malla.position.x,
-    (g.h0 + g.h1) / 2,
-    malla.position.z + g.profundidad / 2
-  );
-  malla.parent.localToWorld(centro);  // de coordenadas de la tribuna a las del estadio
+  const centro = malla.userData.centro.clone();
   const haciaCampo = new THREE.Vector3(-centro.x, 0, -centro.z).normalize();
   const distancia = innerWidth < 700 ? 17 : 30;  // en el móvil en vertical, más cerca
   camaraSector = {
@@ -289,7 +250,7 @@ function pedirFoto() {
   fotoActual = null;
   const miNumero = ++numeroFoto;
   const d = sectorAbierto?.userData.datos;
-  if (!d || tipoEvento !== "futbol") return;
+  if (!d || tipoEvento !== "futbol" || !USAR_FOTOS) return;
   const hermanos = mallasSector
     .map((m) => m.userData.datos)
     .filter((x) => x.zona === d.zona && x.nivel === d.nivel)
@@ -419,7 +380,8 @@ try {
   const respuestaEventos = await fetch("/api/eventos");
   const eventos = await respuestaEventos.json();
   tipoEvento = (eventos.find((e) => e.id === EVENTO_ID) || {}).tipo || null;
-  await prepararFotos(tipoEvento);
+  // Las fotos de Blender están desactivadas: se usa la vista 3D limpia del óvalo
+  // await prepararFotos(tipoEvento);
   const opciones = eventos
     .map((e) => `<option value="${e.id}"${e.id === EVENTO_ID ? " selected" : ""}>${nombreEvento(e.nombre)}</option>`)
     .join("");
@@ -725,7 +687,7 @@ render.domElement.addEventListener("pointermove", (e) => {
         (a.pmr ? `<br>${t("plaza_accesible")}` : "") +
         (a.estado === "libre" ? `<br><small>${t("clic_elegir")}</small>` : "") +
         `<br><small>${t("v_ver_aqui")}</small>`);
-      if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x000000);
+      if (sobre && sobre !== elegido) sobre.material.emissive.copy(sobre.userData.emisivoBase);
       sobre = null;
       return;
     }
@@ -735,9 +697,9 @@ render.domElement.addEventListener("pointermove", (e) => {
   const toque = rayo.intersectObjects(mallasSector)[0];
   const nueva = toque ? toque.object : null;
   if (nueva !== sobre) {
-    if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x000000);
+    if (sobre && sobre !== elegido) sobre.material.emissive.copy(sobre.userData.emisivoBase);
     sobre = nueva;
-    if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x444444);
+    if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x7a5510);
   }
   if (sobre) ponerTooltip(e, textoSector(sobre.userData.datos));
   else tooltip.style.display = "none";
@@ -775,10 +737,10 @@ render.domElement.addEventListener("pointerup", (e) => {
   apuntar(e);
   const tocado = rayo.intersectObjects(mallasSector)[0];
   sobre = tocado ? tocado.object : null;
-  if (elegido) elegido.material.emissive.setHex(0x000000);
+  if (elegido) elegido.material.emissive.copy(elegido.userData.emisivoBase);
   elegido = sobre;
   if (elegido) {
-    elegido.material.emissive.setHex(0x886600);
+    elegido.material.emissive.setHex(0xb27a14);
     if (elegido.userData.bloqueado) {  // zona sin venta (la marca escenario.js)
       panel.innerHTML = `<b>${t("sector", { sector: elegido.userData.datos.sector })}</b><br>${t("zona_restringida")}<br>` +
         `<small>${t("no_disponible_concierto")}</small>`;
@@ -890,6 +852,7 @@ addEventListener("resize", () => {
   if (!modoVista) camara.fov = FOV_NORMAL;
   camara.updateProjectionMatrix();
   render.setSize(innerWidth, innerHeight);
+  if (compositor) compositor.setSize(innerWidth, innerHeight);
 });
 
 render.setAnimationLoop(() => {
@@ -910,7 +873,8 @@ render.setAnimationLoop(() => {
     controles.update();
   }
   botonVista.style.display = (asientosMalla && asientoTocadoMalla === asientosMalla && !modoVista) ? "block" : "none";
-  render.render(escena, camara);
+  if (compositor) compositor.render();
+  else render.render(escena, camara);
 });
 
 

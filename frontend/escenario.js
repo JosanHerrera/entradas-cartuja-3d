@@ -63,6 +63,8 @@ async function montarEscenario(app) {
   for (const malla of app.mallasSector) {
     if (bloqueadas.has(malla.userData.datos.zona)) {
       malla.material.color.setHex(COLOR_SIN_VENTA);
+      malla.material.emissive.setHex(0x000000);
+      malla.userData.emisivoBase?.setHex(0x000000);
       malla.userData.bloqueado = true;
     }
   }
@@ -130,6 +132,9 @@ async function montarEscenario(app) {
 
   // 2) Escenario (solo en conciertos)
   if (datos.tipo !== "concierto") return;
+  app.campo.material.map = null;        // la pista no lleva el dibujo del césped
+  app.campo.material.emissive.setHex(0x000000);
+  app.campo.material.needsUpdate = true;
   app.campo.material.color.setHex(COLOR_PISTA);
   const mitadLargo = app.campo.geometry.parameters.width / 2;  // el campo mide 105 m
   const x0 = -mitadLargo - 2.5;  // centro del escenario: cruza la línea de fondo, lado Gol Norte
