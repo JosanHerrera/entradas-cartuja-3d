@@ -54,8 +54,9 @@ const COLOCACION = {
   gol_sur:     { largo: CAMPO.ancho + 2 * DIST_LATERAL, dist: DIST_GOL, pos: [CAMPO.largo / 2, 0, 0], giro: Math.PI / 2 },
 };
 
-const COLORES_ASIENTO = { libre: 0x2ecc71, reservado: 0xf1c40f, vendido: 0x7f8c8d };
-const COLOR_ELEGIDO = 0x00d4ff;
+const COLORES_ASIENTO = { libre: 0x1aff6e, reservado: 0xffd21f, vendido: 0x363c55 };
+const COLOR_ELEGIDO = 0x00e5ff;
+const COLOR_HOVER = 0xffffff;  // asiento bajo el ratón
 const VISTA_GENERAL = new THREE.Vector3(0, 190, 260);
 
 // Identificador de tu navegador para las reservas (uno por pestaña)
@@ -144,7 +145,20 @@ const COLOR_PMR = 0xff6fb5;  // plaza accesible libre (rosa)
 const colorDe = (a) => seleccion.has(a.id) ? COLOR_ELEGIDO
   : (a.pmr && a.estado === "libre") ? COLOR_PMR : COLORES_ASIENTO[a.estado];
 
+let asientoResaltado = -1;
+function resaltarAsiento(i) {
+  if (!asientosMalla) { asientoResaltado = -1; return; }
+  if (i === asientoResaltado) return;
+  const lista = asientosMalla.userData.asientos;
+  const c = new THREE.Color();
+  if (asientoResaltado >= 0 && lista[asientoResaltado]) asientosMalla.setColorAt(asientoResaltado, c.setHex(colorDe(lista[asientoResaltado])));
+  if (i >= 0) asientosMalla.setColorAt(i, c.setHex(COLOR_HOVER));
+  asientoResaltado = i;
+  asientosMalla.instanceColor.needsUpdate = true;
+}
+
 function dibujarAsientos(malla, asientos) {
+  asientoResaltado = -1;
   const g = malla.userData.geo;  // tramo del anillo, profundidad y alturas de la rampa
   const porFila = {};
   for (const a of asientos) (porFila[a.fila] ??= []).push(a);
@@ -152,7 +166,7 @@ function dibujarAsientos(malla, asientos) {
 
   const inst = new THREE.InstancedMesh(
     new THREE.BoxGeometry(1, 0.3, 1),
-    new THREE.MeshStandardMaterial({ color: 0xffffff }),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }),  // colores exactos y vivos, sin sombras
     asientos.length
   );
   const m = new THREE.Matrix4();
@@ -321,8 +335,8 @@ const leyendaCompleta =
     .map(([zona, z]) => `<span class="chip-z" style="--c:${hexColor(z.color)}"><i></i>${nombreZona(zona)}</span>`)
     .join("") +
   `</div><div class="ley-estados">` +
-  [["#2ecc71", "ley_libre"], ["#f1c40f", "ley_reservado"], ["#7f8c8d", "ley_ocupado"],
-   ["#00d4ff", "ley_elegido"], ["#ff6fb5", "ley_accesible"]]
+  [["#1aff6e", "ley_libre"], ["#ffd21f", "ley_reservado"], ["#363c55", "ley_ocupado"],
+   ["#00e5ff", "ley_elegido"], ["#ff6fb5", "ley_accesible"]]
     .map(([c, k]) => `<span><i class="punto" style="background:${c}"></i>${t(k)}</span>`).join("") +
   `</div><div class="ley-ayuda"><div>${t("ley_doble")}</div><div>${t("ley_v")}</div><div>${t("ley_girar")}</div></div>` +
   `<p class="ley-pie">${t("ley_geo")}</p></div>`;
@@ -650,7 +664,7 @@ function mostrarEntradas(pedido) {
       </div>
       <div class="corte"></div>
       <div class="qr">
-        <a href="/api/entradas/${ent.qr_token}" target="_blank" rel="noopener">
+        <a href="/entrada.html?t=${ent.qr_token}" target="_blank" rel="noopener">
           <img src="/api/entradas/${ent.qr_token}/qr.svg" alt="${t("qr_alt")}" width="170" height="170">
         </a>
         <a class="d" href="/api/entradas/${ent.qr_token}/qr.svg" download="entrada-${ent.codigo_asiento}.svg">${t("descargar_qr")}</a>
@@ -704,6 +718,7 @@ render.domElement.addEventListener("pointermove", (e) => {
     const toque = rayo.intersectObject(asientosMalla)[0];
     if (toque) {
       asientoSobre = toque.instanceId;
+      resaltarAsiento(asientoSobre);
       const a = asientosMalla.userData.asientos[asientoSobre];
       ponerTooltip(e, `${t("asiento", { fila: a.fila, numero: a.numero })}<br>${t("estado_" + a.estado)} · ${euros(a.precio_centimos)}` +
         (a.pmr ? `<br>${t("plaza_accesible")}` : "") +
@@ -715,13 +730,14 @@ render.domElement.addEventListener("pointermove", (e) => {
     }
   }
 
+  resaltarAsiento(-1);
   // 2) Si no, ¿sobre un sector?
   const toque = rayo.intersectObjects(mallasSector)[0];
   const nueva = toque ? toque.object : null;
   if (nueva !== sobre) {
     if (sobre && sobre !== elegido) sobre.material.emissive.copy(sobre.userData.emisivoBase);
     sobre = nueva;
-    if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x7a5510);
+    if (sobre && sobre !== elegido) sobre.material.emissive.setHex(0x4d566e);
   }
   if (sobre) ponerTooltip(e, textoSector(sobre.userData.datos));
   else tooltip.style.display = "none";
@@ -762,7 +778,7 @@ render.domElement.addEventListener("pointerup", (e) => {
   if (elegido) elegido.material.emissive.copy(elegido.userData.emisivoBase);
   elegido = sobre;
   if (elegido) {
-    elegido.material.emissive.setHex(0xb27a14);
+    elegido.material.emissive.setHex(0x8a93ad);
     if (elegido.userData.bloqueado) {  // zona sin venta (la marca escenario.js)
       panel.innerHTML = `<div class="sec-titulo">${t("sector", { sector: elegido.userData.datos.sector })}</div>` +
         `<div class="sec-sub">${t("zona_restringida")}</div><small>${t("no_disponible_concierto")}</small>`;
@@ -895,7 +911,8 @@ render.setAnimationLoop(() => {
     controles.update();
   }
   botonVista.style.display = (asientosMalla && asientoTocadoMalla === asientosMalla && !modoVista) ? "block" : "none";
-  if (compositor) compositor.render();
+  // Con un sector abierto se dibuja sin resplandor: así los asientos salen con su color exacto
+  if (compositor && !asientosMalla) compositor.render();
   else render.render(escena, camara);
 });
 

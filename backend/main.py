@@ -1,4 +1,4 @@
-import io
+﻿import io
 
 import segno
 from buscador import interpretar
@@ -22,7 +22,7 @@ from db import (Event, Hold, Order, PriceCategory, Seat, SessionLocal,
 app = FastAPI(title="Entradas La Cartuja 3D (maqueta no oficial, datos demo)")
 
 from arranque import preparar  # noqa: E402
-preparar()  # si la base de datos está vacía (por ejemplo en Render), crea la demo completa
+preparar()  # si la base de datos estÃ¡ vacÃ­a (por ejemplo en Render), crea la demo completa
 
 
 
@@ -97,20 +97,20 @@ def reservar(evento_id: int, datos: ReservaIn, db: Session = Depends(get_db)):
     ids = set(datos.asiento_ids)
     existentes = db.scalars(select(Seat.id).where(Seat.id.in_(ids))).all()
     if len(existentes) != len(ids):
-        raise HTTPException(404, "Algún asiento no existe")
+        raise HTTPException(404, "AlgÃºn asiento no existe")
 
     ahora_ = ahora()
     # 1. Quitar reservas caducadas de esos asientos
     db.execute(delete(Hold).where(Hold.event_id == evento_id,
                                   Hold.seat_id.in_(ids),
                                   Hold.expires_at <= ahora_))
-    # 2. Si alguno ya está vendido, paramos
+    # 2. Si alguno ya estÃ¡ vendido, paramos
     vendido = db.scalars(select(Ticket.id).where(
         Ticket.event_id == evento_id, Ticket.seat_id.in_(ids))).first()
     if vendido:
         db.rollback()
-        raise HTTPException(409, "Algún asiento ya está vendido")
-    # 3. Crear las reservas; si otra persona llegó antes, la base de datos
+        raise HTTPException(409, "AlgÃºn asiento ya estÃ¡ vendido")
+    # 3. Crear las reservas; si otra persona llegÃ³ antes, la base de datos
     #    lo rechaza gracias al UNIQUE de la tabla hold
     caduca = ahora_ + timedelta(minutes=MINUTOS_RESERVA)
     db.add_all([Hold(event_id=evento_id, seat_id=i,
@@ -120,7 +120,7 @@ def reservar(evento_id: int, datos: ReservaIn, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "Algún asiento ya está reservado")
+        raise HTTPException(409, "AlgÃºn asiento ya estÃ¡ reservado")
     return {"asiento_ids": sorted(ids), "caduca": caduca.isoformat()}
 
 
@@ -190,7 +190,7 @@ def pagar(evento_id: int, datos: PagoIn, db: Session = Depends(get_db)):
     # 4. Crear el pedido y una entrada por asiento
     pedido = Order(event_id=evento_id, email=datos.email, total_centimos=total)
     db.add(pedido)
-    db.flush()  # así el pedido ya tiene su id
+    db.flush()  # asÃ­ el pedido ya tiene su id
     pedido_id = pedido.id
     entradas = []
     for seat_id in sorted(ids):
@@ -212,7 +212,7 @@ def pagar(evento_id: int, datos: PagoIn, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "Algún asiento ya está vendido")
+        raise HTTPException(409, "AlgÃºn asiento ya estÃ¡ vendido")
     return {"pedido_id": pedido_id, "total_centimos": total, "entradas": entradas}
 
 
@@ -236,14 +236,14 @@ def ver_entrada(token: str, db: Session = Depends(get_db)):
         "zona": s.zona, "nivel": s.nivel, "sector": s.sector,
         "fila": s.fila, "numero": s.numero, "pmr": s.pmr,
         "precio_centimos": t.precio_centimos, "valida": True,
-        "aviso": "Maqueta no oficial. Entrada de demostración sin validez real.",
+        "aviso": "Maqueta no oficial. Entrada de demostraciÃ³n sin validez real.",
     }
 
 
 @app.get("/api/entradas/{token}/qr.svg")
 def qr_entrada(token: str, request: Request, db: Session = Depends(get_db)):
     _buscar_entrada(db, token)  # da 404 si el token no existe
-    url = f"{request.base_url}api/entradas/{token}"
+    url = f"{request.base_url}entrada.html?t={token}"
     buf = io.BytesIO()
     segno.make(url, error="m").save(buf, kind="svg", scale=6, border=2)
     return Response(content=buf.getvalue(), media_type="image/svg+xml")

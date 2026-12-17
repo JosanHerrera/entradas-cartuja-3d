@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google" content="notranslate">
+  <title>Tu entrada · Palco (maqueta no oficial)</title>
+  <style>
+    :root { --marino:#0f1433; --azul:#1b2570; --ambar:#ffb21e; --suave:#b4bfee; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Public Sans", system-ui, "Segoe UI", sans-serif; color: #fff;
+      background: radial-gradient(1100px 600px at 50% -10%, #232f86 0%, #0f1433 55%, #080b21 100%) fixed;
+      display: flex; flex-direction: column; align-items: center; padding: 22px 16px 48px;
+    }
+    .aviso { width: 100%; max-width: 860px; text-align: center; font-size: 12.5px; font-weight: 600; color: #dfe5ff; margin-bottom: 18px; }
+    .aviso::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ambar); margin-right: 8px; }
+    .marca { display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 800; font-size: 20px; margin-bottom: 16px; }
+    .marca svg { width: 30px; height: 30px; }
+
+    .entrada {
+      --c: var(--ambar);
+      width: 100%; max-width: 860px; display: grid; grid-template-columns: 1fr 280px;
+      border-radius: 26px; overflow: hidden; position: relative;
+      background: linear-gradient(160deg, #1d2878, #0d1236);
+      border: 1px solid rgba(140,160,255,.28); box-shadow: 0 28px 70px rgba(0,0,0,.55);
+    }
+    .entrada::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 10px; background: var(--c); box-shadow: 0 0 26px var(--c); }
+    .info { padding: 30px 34px 28px 40px; display: grid; gap: 22px; align-content: start; }
+    .evento small { color: var(--suave); font-weight: 600; font-size: 13px; }
+    .evento h1 { margin: 4px 0 6px; font-size: clamp(24px, 4vw, 34px); line-height: 1.1; }
+    .evento .lugar { color: var(--suave); font-size: 14px; }
+    .datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .dato { padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(140,160,255,.2); }
+    .dato span { display: block; font-size: 11.5px; color: var(--suave); font-weight: 600; margin-bottom: 3px; }
+    .dato b { font-size: 22px; font-weight: 800; }
+    .zona { display: inline-flex; align-items: center; gap: 9px; width: fit-content; padding: 8px 16px; border-radius: 999px; font-weight: 700;
+      background: color-mix(in srgb, var(--c) 24%, transparent); border: 1px solid color-mix(in srgb, var(--c) 65%, transparent); }
+    .zona i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+    .pie { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+    .precio span { display: block; font-size: 11.5px; color: var(--suave); font-weight: 600; }
+    .precio b { font-size: 26px; color: var(--ambar); }
+    .valida { padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; background: rgba(46,204,113,.16); color: #7dffb0; border: 1px solid rgba(46,204,113,.5); }
+    .valida.no { background: rgba(255,90,90,.15); color: #ff9c9c; border-color: rgba(255,90,90,.5); }
+
+    .corte { position: relative; border-left: 2px dashed rgba(180,191,238,.35); display: grid; place-items: center; padding: 28px 24px; gap: 12px; align-content: center; text-align: center; }
+    .corte::before, .corte::after { content: ""; position: absolute; left: -15px; width: 28px; height: 28px; border-radius: 50%; background: #0c1031; }
+    .corte::before { top: -14px; } .corte::after { bottom: -14px; }
+    .corte img { width: 200px; height: 200px; background: #fff; padding: 10px; border-radius: 18px; }
+    .corte small { color: var(--suave); font-size: 12px; max-width: 200px; }
+
+    .acciones { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; justify-content: center; }
+    .btn { font: 700 14.5px "Public Sans", system-ui, sans-serif; border-radius: 999px; padding: 13px 22px; text-decoration: none; cursor: pointer; border: 0; }
+    .btn-main { color: #1a1204; background: linear-gradient(180deg, #ffb21e, #ff9a1f); box-shadow: 0 6px 18px rgba(255,150,30,.35); }
+    .btn-suave { color: #fff; background: rgba(255,255,255,.09); border: 1px solid rgba(140,160,255,.3); }
+    .legal { max-width: 860px; text-align: center; color: #8f9bd6; font-size: 12px; margin-top: 18px; }
+    .error { text-align: center; padding: 40px 20px; }
+    .error h1 { margin: 0 0 8px; }
+
+    @media (max-width: 720px) {
+      .entrada { grid-template-columns: 1fr; }
+      .info { padding: 26px 22px 22px 30px; }
+      .datos { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .dato { padding: 10px; } .dato b { font-size: 18px; }
+      .corte { border-left: 0; border-top: 2px dashed rgba(180,191,238,.35); }
+      .corte::before { left: -14px; top: -15px; } .corte::after { left: auto; right: -14px; top: -15px; bottom: auto; }
+    }
+    @media print {
+      body { background: #fff; color: #000; }
+      .aviso, .acciones, .marca { display: none; }
+      .entrada { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aviso" id="aviso">Maqueta no oficial. Datos de demostración.</div>
+  <a class="marca" href="/">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 22c4-10 22-10 26 0" fill="none" stroke="#ffb21e" stroke-width="3.2" stroke-linecap="round"/><path d="M8 25c3-6 13-6 16 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="11" r="3.2" fill="#ffb21e"/></svg>
+    Palco
+  </a>
+  <div id="raiz"></div>
+
+  <script type="module">
+    import { idioma, nombreZona, nombreNivel, nombreEvento, euros } from "/i18n.js";
+    const EN = idioma === "en";
+    const COLOR = { preferencia: "#e0173f", fondo: "#d6153b", gol_norte: "#3a62ff", gol_sur: "#3a62ff" };
+    const token = new URLSearchParams(location.search).get("t") || "";
+    const raiz = document.getElementById("raiz");
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function error() {
+      raiz.innerHTML = `<div class="error"><h1>${EN ? "Ticket not found" : "No encontramos esta entrada"}</h1>
+        <p>${EN ? "The link may be wrong or the demo data was reset." : "El enlace puede estar mal o los datos de demostración se han reiniciado."}</p>
+        <div class="acciones"><a class="btn btn-main" href="/">${EN ? "Back to Palco" : "Volver a Palco"}</a></div></div>`;
+    }
+
+    async function cargar() {
+      if (!token) return error();
+      let e;
+      try {
+        const r = await fetch(`/api/entradas/${encodeURIComponent(token)}`);
+        if (!r.ok) return error();
+        e = await r.json();
+      } catch { return error(); }
+
+      const fecha = new Date(e.fecha).toLocaleString(EN ? "en-GB" : "es-ES",
+        { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+      const color = COLOR[e.zona] || "#ffb21e";
+      document.title = `${nombreEvento(e.evento)} · Palco`;
+      raiz.innerHTML = `
+        <article class="entrada" style="--c:${color}">
+          <div class="info">
+            <div class="evento">
+              <small>${e.tipo === "concierto" ? (EN ? "Concert" : "Concierto") : (EN ? "Match" : "Partido")} · ${esc(fecha)}</small>
+              <h1>${esc(nombreEvento(e.evento))}</h1>
+              <div class="lugar">Estadio La Cartuja · Sevilla</div>
+            </div>
+            <div class="zona"><i></i>${esc(nombreZona(e.zona))} · ${esc(nombreNivel(e.nivel))}</div>
+            <div class="datos">
+              <div class="dato"><span>${EN ? "Sector" : "Sector"}</span><b>${esc(e.sector)}</b></div>
+              <div class="dato"><span>${EN ? "Row" : "Fila"}</span><b>${esc(e.fila)}</b></div>
+              <div class="dato"><span>${EN ? "Seat" : "Asiento"}</span><b>${esc(e.numero)}</b></div>
+            </div>
+            <div class="pie">
+              <div class="precio"><span>${EN ? "Price" : "Precio"}</span><b>${euros(e.precio_centimos)}</b></div>
+              ${e.pmr ? `<span class="valida" style="color:#ffb3dc;background:rgba(255,111,181,.15);border-color:rgba(255,111,181,.5)">♿ ${EN ? "Accessible seat" : "Plaza accesible"}</span>` : ""}
+              <span class="valida ${e.valida ? "" : "no"}">${e.valida ? (EN ? "Valid (demo)" : "Válida (demo)") : (EN ? "Not valid" : "No válida")}</span>
+            </div>
+          </div>
+          <div class="corte">
+            <img src="/api/entradas/${encodeURIComponent(token)}/qr.svg" alt="QR">
+            <small>${EN ? "Show this code at the gate" : "Enseña este código en la puerta"}</small>
+          </div>
+        </article>
+        <div class="acciones">
+          <button class="btn btn-main" id="imprimir">${EN ? "Print or save as PDF" : "Imprimir o guardar en PDF"}</button>
+          <a class="btn btn-suave" href="/entradas.html">${EN ? "My tickets" : "Mis entradas"}</a>
+          <a class="btn btn-suave" href="/">${EN ? "Back to Palco" : "Volver a Palco"}</a>
+        </div>
+        <p class="legal">${esc(e.aviso || "")}</p>`;
+      document.getElementById("imprimir").addEventListener("click", () => print());
+    }
+    cargar();
+  </script>
+</body>
+</html>
