@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, traducirPagina } from "/i18n.js";
 import { construirOvalo } from "/oval.js?v=9";
+import { construirPista, COLOR_PISTA } from "/pista.js?v=3";
 import { aplicarCesped, crearSuelo, crearBloom, crearPorteriasYVallas } from "/ambiente.js";
 import { prepararFotos, fotoMasCercana, cargarFoto, mostrarFoto, ocultarFoto } from "/vistas360.js";
 traducirPagina();  // título, idioma de la página y aviso fijo
@@ -139,6 +140,8 @@ let numeroFoto = 0;           // para ignorar fotos que llegan tarde, cuando ya 
 function construirEstadio(sectores) {
   const r = construirOvalo({ sectores, CAMPO, DIST_LATERAL, DIST_GOL, ORDEN_NIVELES, NIVELES, ZONAS, escena });
   mallasSector.push(...r.mallas);
+  const pista = sectores.filter((s) => s.zona === "pista");  // solo hay pista en los conciertos
+  if (pista.length) mallasSector.push(...construirPista({ sectores: pista, escena }));
 }
 
 // ---------- Asientos de un sector ----------
@@ -191,7 +194,21 @@ function dibujarAsientos(malla, asientos) {
   let k = 0;
   const dz = g.profundidad / filas.length;
 
-  filas.forEach((f, ri) => {
+  if (g.pista) {
+    // pista: rejilla plana. Fila 1 = la más cercana al escenario; el número va de un lado al otro
+    const maxFila = Math.max(...asientos.map((a) => a.fila)), maxNum = Math.max(...asientos.map((a) => a.numero));
+    const pasoX = (g.x1 - g.x0) / maxFila, pasoZ = (g.z1 - g.z0) / maxNum;
+    giro.identity();
+    for (const a of asientos) {
+      posicion.set(g.x0 + pasoX * (a.fila - 0.5), g.y, g.z0 + pasoZ * (a.numero - 0.5));
+      escala.set(pasoX * 0.55, 1, pasoZ * 0.55);  // bien separados
+      m.compose(posicion, giro, escala);
+      inst.setMatrixAt(k, m);
+      inst.setColorAt(k, color.setHex(colorDe(a)));
+      orden[k] = a;
+      k++;
+    }
+  } else filas.forEach((f, ri) => {
     const lista = porFila[f].sort((a, b) => a.numero - b.numero);
     const fraccion = (ri + 0.5) / filas.length;        // 0 = fila de delante, 1 = la de atrás
     const y = g.h0 + (g.h1 - g.h0) * fraccion + 0.15;  // cada fila, más alta que la anterior
@@ -236,11 +253,14 @@ async function entrarEnSector(malla) {
     botonPalco.style.display = "block";
   }
   const centro = malla.userData.centro.clone();
+  const esPista = d.zona === "pista";
+  if (esPista) { malla.material.opacity = 0.12; if (malla.userData.etiqueta) malla.userData.etiqueta.visible = false; }
   const haciaCampo = new THREE.Vector3(-centro.x, 0, -centro.z).normalize();
   const distancia = esPalco ? (innerWidth < 700 ? 11 : 10) : (innerWidth < 700 ? 17 : 30);  // en el móvil en vertical, más cerca
   camaraSector = {
     target: centro.clone(),
-    pos: centro.clone().addScaledVector(haciaCampo, distancia).add(new THREE.Vector3(0, esPalco ? 2.5 : distancia, 0)),
+    pos: esPista ? centro.clone().add(new THREE.Vector3(8, 36, 24))
+      : centro.clone().addScaledVector(haciaCampo, distancia).add(new THREE.Vector3(0, esPalco ? 2.5 : distancia, 0)),
   };
   destino = { target: camaraSector.target.clone(), pos: camaraSector.pos.clone() };
   botonVolver.style.display = "block";
@@ -260,12 +280,19 @@ function salirDelSector(volverAVistaGeneral) {
   const antes = sectorAbierto;
   sectorAbierto = null;
   if (antes) pintarSector(antes, "normal");  // el cristal del palco vuelve
+  if (antes && antes.userData.geo?.pista) { antes.material.opacity = 0.6; if (antes.userData.etiqueta) antes.userData.etiqueta.visible = true; }
   if (volverAVistaGeneral) {
     destino = { target: new THREE.Vector3(0, 0, 0), pos: VISTA_GENERAL.clone() };
   }
 }
 
 // ---------- Vista desde el asiento ----------
+const etiquetasPista = (ver) => mallasSector.forEach((s) => {
+  if (s.userData.etiqueta) s.userData.etiqueta.visible = ver && s !== sectorAbierto;
+});
+// En un concierto se mira al escenario; en fútbol, al centro del campo
+const puntoDeMira = () => tipoEvento === "concierto"
+  ? new THREE.Vector3(-(CAMPO.largo / 2 + 2.5), 7, 0) : new THREE.Vector3(0, 0, 0);
 function vistaDesdeAsiento(i) {
   const m = new THREE.Matrix4();
   asientosMalla.getMatrixAt(i, m);
@@ -275,11 +302,13 @@ function vistaDesdeAsiento(i) {
 
   modoVista = true;
   miradaLibre = false;
+  etiquetasPista(false);  // sin letras de sector flotando
+  if (sectorAbierto?.userData.geo?.pista) asientosMalla.visible = false;  // en la pista se ve el escenario sin cubos delante
   controles.enabled = false;
   tooltip.style.display = "none";
   botonVolver.style.display = "none";
   botonSector.style.display = "block";
-  destino = { target: new THREE.Vector3(0, 0, 0), pos: ojos };  // primero mira al centro del campo
+  destino = { target: puntoDeMira(), pos: ojos };  // primero mira al centro del campo (o al escenario)
   pedirFoto();
 }
 
@@ -310,7 +339,7 @@ function activarFoto() {
 
 // Al llegar al asiento, la cabeza empieza mirando al campo y ya puedes girarla
 function iniciarMiradaLibre() {
-  camara.lookAt(0, 0, 0);  // apunta al centro del campo sin los límites de OrbitControls
+  camara.lookAt(puntoDeMira());  // apunta al centro del campo (o al escenario) sin los límites de OrbitControls
   const e = new THREE.Euler().setFromQuaternion(camara.quaternion, "YXZ");
   yaw = e.y;
   pitch = e.x;
@@ -319,6 +348,8 @@ function iniciarMiradaLibre() {
 }
 
 function salirDeVista() {
+  etiquetasPista(true);
+  if (asientosMalla) asientosMalla.visible = true;
   numeroFoto++;
   fotoActual = null;
   ocultarFoto(escena);
@@ -352,9 +383,13 @@ inyectarEstilos();
 const ES_EN = document.documentElement.lang === "en";
 const etiquetaSector = (codigo) => {
   const p = /-P(\d+)$/.exec(codigo);
+  const pi = /^PIS-([A-F])$/.exec(codigo);
+  if (pi) return `${ES_EN ? "Floor" : "Pista"} ${pi[1]}`;
   return p ? `${ES_EN ? "Box" : "Palco"} ${Number(p[1])}` : codigo;
 };
-const nivelTxt = (n) => (n === "palco" ? (ES_EN ? "Box" : "Palco") : nombreNivel(n));
+const nivelTxt = (n) => (n === "palco" ? (ES_EN ? "Box" : "Palco") : n === "pista" ? (ES_EN ? "Floor" : "Pista") : nombreNivel(n));
+const zonaTxt = (z) => (z === "pista" ? (ES_EN ? "Floor" : "Pista") : nombreZona(z));
+const esSectorEspecial = (s) => /-P\d+$/.test(s) || /^PIS-[A-F]$/.test(s);  // palco o sector de pista
 
 const leyenda = crearCaja("left:12px;bottom:12px;", "ley");
 const hexColor = (c) => "#" + c.toString(16).padStart(6, "0");
@@ -496,16 +531,17 @@ addEventListener("keydown", (e) => {
 
 const textoSector = (d) => {
   const pct = d.total ? Math.round((100 * d.libres) / d.total) : 0;
-  const c = hexColor((ZONAS[d.zona] || { color: 0xffb21e }).color);
+  const pista = d.zona === "pista";
+  const c = hexColor(pista ? COLOR_PISTA : (ZONAS[d.zona] || { color: 0xffb21e }).color);
   const palco = d.nivel === "palco";
   const num = palco ? "P" + Number(/-P(\d+)$/.exec(d.sector)?.[1] ?? 0) : String(d.sector).split("-").pop();
-  const titulo = palco ? etiquetaSector(d.sector) : t("sector", { sector: d.sector });
+  const titulo = palco || pista ? etiquetaSector(d.sector) : t("sector", { sector: d.sector });
   return `<div class="sec-cab" style="--c:${c}"><div class="sec-ins">${num}</div>` +
     `<div><div class="sec-titulo">${titulo}</div>` +
-    `<div class="sec-sub" style="margin:0">${nombreZona(d.zona)} · ${nivelTxt(d.nivel)}</div></div></div>` +
+    `<div class="sec-sub" style="margin:0">${pista ? (ES_EN ? "Floor · numbered seats" : "Pista · asientos numerados") : `${nombreZona(d.zona)} · ${nivelTxt(d.nivel)}`}</div></div></div>` +
     `<div class="barra"><i style="width:${pct}%"></i></div>` +
     `<div class="sec-fila"><span>${palco ? (ES_EN ? `${d.libres} of ${d.total} seats free` : `${d.libres} de ${d.total} asientos libres`) : t("libres_de", { libres: d.libres, total: d.total })}</span></div>` +
-    `<div class="sec-precio"><span>${t("desde", { precio: "" }).replace(/\s*$/, "")}${palco ? (ES_EN ? " · per seat" : " · por asiento") : ""}</span><b>${euros(d.precio_centimos)}</b></div>`;
+    `<div class="sec-precio"><span>${t("desde", { precio: "" }).replace(/\s*$/, "")}${palco || pista ? (ES_EN ? " · per seat" : " · por asiento") : ""}</span><b>${euros(d.precio_centimos)}</b></div>`;
 };
 
 let temporizadorAviso = null;
@@ -730,7 +766,7 @@ async function pagar() {
 function mostrarEntradas(pedido) {
   const tarjetas = pedido.entradas.map((ent) => `
     <div class="entrada">
-      <div class="top"><b>${nombreZona(ent.zona)} · ${nivelTxt(ent.nivel)}</b><span>${/-P\d+$/.test(ent.sector) ? etiquetaSector(ent.sector) : t("ticket_sector", { sector: ent.sector })}</span></div>
+      <div class="top"><b>${ent.zona === "pista" ? zonaTxt(ent.zona) : `${nombreZona(ent.zona)} · ${nivelTxt(ent.nivel)}`}</b><span>${esSectorEspecial(ent.sector) ? etiquetaSector(ent.sector) : t("ticket_sector", { sector: ent.sector })}</span></div>
       <div class="cuerpo">
         <div class="fila"><span>${t("asiento", { fila: ent.fila, numero: ent.numero })}</span><b>${euros(ent.precio_centimos)}</b></div>
       </div>
@@ -811,7 +847,7 @@ render.domElement.addEventListener("pointermove", (e) => {
     sobre = nueva;
     if (sobre && sobre !== elegido) pintarSector(sobre, "hover");
   }
-  if (sobre) ponerTooltip(e, textoSector(sobre.userData.datos));
+  if (sobre && sobre !== sectorAbierto) ponerTooltip(e, textoSector(sobre.userData.datos));  // dentro del sector no hace falta su tarjeta
   else tooltip.style.display = "none";
 });
 

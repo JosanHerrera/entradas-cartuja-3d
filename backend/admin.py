@@ -11,10 +11,11 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, select
 
 from db import Event, Hold, Order, PriceCategory, Seat, SessionLocal, Ticket, ahora
 from escenario import ORGANIZADOR, ZONAS_TRAS_EL_ESCENARIO, bloquear_zonas
+from pista import ajustar_precios_pista
 
 CLAVE_ADMIN = os.environ.get("ADMIN_TOKEN", "admin-demo")
 
@@ -69,6 +70,10 @@ def _contar(s, tabla, evento_id, *condiciones):
 
 
 def _resumen(s, e, total_asientos):
+    # solo cuentan los asientos que tienen precio (están a la venta) en este evento
+    total_asientos = s.scalar(select(func.count()).select_from(Seat).join(
+        PriceCategory, and_(PriceCategory.event_id == e.id, PriceCategory.zona == Seat.zona,
+                            PriceCategory.nivel == Seat.nivel))) or 0
     vendidos = _contar(s, Ticket, e.id)
     reservados = _contar(s, Hold, e.id, Hold.expires_at > ahora(), Hold.session_id != ORGANIZADOR)
     bloqueados = _contar(s, Hold, e.id, Hold.session_id == ORGANIZADOR)
@@ -109,6 +114,8 @@ def crear_evento(datos: EventoIn):
         for c in categorias:
             s.add(PriceCategory(event_id=e.id, zona=c.zona, nivel=c.nivel,
                                 precio_centimos=round(c.precio_centimos * datos.multiplicador)))
+        s.flush()
+        ajustar_precios_pista(s, e)  # la pista solo se vende en conciertos
         if datos.tipo == "concierto":  # detrás del escenario no se vende
             bloquear_zonas(s, e.id, ZONAS_TRAS_EL_ESCENARIO)
         s.commit()
@@ -156,8 +163,12 @@ def ver_ocupacion(evento_id: int):
         bloqueados = {(z, n): c for z, n, c in s.execute(
             select(*clave, func.count()).join(Hold, Hold.seat_id == Seat.id)
             .where(Hold.event_id == evento_id, Hold.session_id == ORGANIZADOR).group_by(*clave))}
+        en_venta = {(c.zona, c.nivel) for c in s.scalars(
+            select(PriceCategory).where(PriceCategory.event_id == evento_id))}
         salida = []
         for (zona, nivel), total in sorted(totales.items()):
+            if (zona, nivel) not in en_venta:
+                continue
             v, ingresos = vendidos.get((zona, nivel), (0, 0))
             r = reservados.get((zona, nivel), 0)
             b = bloqueados.get((zona, nivel), 0)

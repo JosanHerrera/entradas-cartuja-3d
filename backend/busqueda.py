@@ -19,10 +19,10 @@ NIVEL_ORDEN = ["baja_nueva", "baja_antigua", "media", "alta_inferior", "alta_sup
 # Cuánto "cuesta" renunciar a cada condición (precio y juntas, lo último)
 PESO_RELAJAR = {"zona": 1, "nivel": 2, "juntas": 4, "precio": 8}
 NOMBRE_ZONA = {"preferencia": "Preferencia", "fondo": "Fondo",
-               "gol_norte": "Gol Norte", "gol_sur": "Gol Sur"}
+               "gol_norte": "Gol Norte", "gol_sur": "Gol Sur", "pista": "Pista"}
 IDIOMAS = ("es", "en")  # idiomas de los textos que devuelve el servidor
 NOMBRE_ZONA_EN = {"preferencia": "Preferred", "fondo": "Back stand",
-                  "gol_norte": "North End", "gol_sur": "South End"}
+                  "gol_norte": "North End", "gol_sur": "South End", "pista": "Floor"}
 
 A = namedtuple("A", "id codigo zona nivel sector fila numero pmr precio libre")
 
@@ -44,6 +44,7 @@ def _cargar(s, evento_id):
         .join(PriceCategory, and_(PriceCategory.event_id == evento_id,
                                   PriceCategory.zona == Seat.zona,
                                   PriceCategory.nivel == Seat.nivel))
+        .where(Seat.nivel != "palco")  # los palcos (8 asientos) no se proponen en la búsqueda
     )
     return [A(*fila) for fila in s.execute(consulta).all()]
 
@@ -75,7 +76,7 @@ class _Contexto:
         mn, mx = self.extremos[(a.sector, a.fila)]
         mitad = (mx - mn) / 2 or 1
         centro = self.pos_sector[a.sector] + 0.3 * abs(a.numero - (mn + mx) / 2) / mitad
-        cerca = NIVEL_ORDEN.index(a.nivel) / 4 + 0.2 * (a.fila - 1) / max(1, self.max_fila - 1)
+        cerca = (NIVEL_ORDEN.index(a.nivel) if a.nivel in NIVEL_ORDEN else 0) / 4 + 0.2 * (a.fila - 1) / max(1, self.max_fila - 1)
         precio = a.precio / self.precio_max
         return ((1.0 if c.centrada else 0.05) * centro
                 + (1.0 if c.cerca_campo else 0.0) * cerca
@@ -181,10 +182,10 @@ def _entendido(c, lang="es"):
 
 NOMBRE_NIVEL = {"baja_nueva": "grada baja nueva", "baja_antigua": "grada baja antigua",
                 "media": "grada media", "alta_inferior": "grada alta inferior",
-                "alta_superior": "grada alta superior"}
+                "alta_superior": "grada alta superior", "pista": "pista"}
 NOMBRE_NIVEL_EN = {"baja_nueva": "new lower tier", "baja_antigua": "old lower tier",
                    "media": "middle tier", "alta_inferior": "upper tier (low)",
-                   "alta_superior": "upper tier (high)"}
+                   "alta_superior": "upper tier (high)", "pista": "floor"}
 
 
 def _explicar(c, relajar, propuestas, hay_pmr, lang="es"):

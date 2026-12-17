@@ -84,7 +84,7 @@
   <script type="module">
     import { idioma, nombreZona, nombreNivel, nombreEvento, euros } from "/i18n.js";
     const EN = idioma === "en";
-    const COLOR = { preferencia: "#e0173f", fondo: "#d6153b", gol_norte: "#3a62ff", gol_sur: "#3a62ff" };
+    const COLOR = { preferencia: "#e0173f", fondo: "#d6153b", gol_norte: "#3a62ff", gol_sur: "#3a62ff", pista: "#b98aff" };
     const token = new URLSearchParams(location.search).get("t") || "";
     const raiz = document.getElementById("raiz");
     const palco = (c) => /-P(\d+)$/.exec(c);
@@ -118,9 +118,9 @@
               <h1>${esc(nombreEvento(e.evento))}</h1>
               <div class="lugar">Estadio La Cartuja · Sevilla</div>
             </div>
-            <div class="zona"><i></i>${esc(nombreZona(e.zona))} · ${esc(nivelTxt(e.nivel))}</div>
+            <div class="zona"><i></i>${e.zona === "pista" ? (EN ? "Floor" : "Pista") : `${esc(nombreZona(e.zona))} · ${esc(nivelTxt(e.nivel))}`}</div>
             <div class="datos">
-              <div class="dato"><span>${palco(e.sector) ? (EN ? "Box" : "Palco") : "Sector"}</span><b>${palco(e.sector) ? Number(palco(e.sector)[1]) : esc(e.sector)}</b></div>
+              <div class="dato"><span>${palco(e.sector) ? (EN ? "Box" : "Palco") : e.zona === "pista" ? (EN ? "Floor" : "Pista") : "Sector"}</span><b>${palco(e.sector) ? Number(palco(e.sector)[1]) : e.zona === "pista" ? esc(String(e.sector).split("-").pop()) : esc(e.sector)}</b></div>
               <div class="dato"><span>${EN ? "Row" : "Fila"}</span><b>${esc(e.fila)}</b></div>
               <div class="dato"><span>${EN ? "Seat" : "Asiento"}</span><b>${esc(e.numero)}</b></div>
             </div>

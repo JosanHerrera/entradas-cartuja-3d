@@ -1,4 +1,4 @@
-﻿import io
+import io
 
 import segno
 from buscador import interpretar
@@ -22,7 +22,9 @@ from db import (Event, Hold, Order, PriceCategory, Seat, SessionLocal,
 app = FastAPI(title="Entradas La Cartuja 3D (maqueta no oficial, datos demo)")
 
 from arranque import preparar  # noqa: E402
-preparar()  # si la base de datos estÃ¡ vacÃ­a (por ejemplo en Render), crea la demo completa
+preparar()  # si la base de datos está vacía (por ejemplo en Render), crea la demo completa
+from pista import completar_pista  # noqa: E402
+completar_pista()  # asientos y precios de la pista (solo se venden en conciertos)
 
 
 
@@ -65,6 +67,8 @@ def asientos_de_sector(evento_id: int, sector: str,
                for p in db.scalars(select(PriceCategory)
                                    .where(PriceCategory.event_id == evento_id))}
 
+    if (asientos[0].zona, asientos[0].nivel) not in precios:
+        raise HTTPException(404, "Sector no disponible en este evento")
     resultado = []
     for a in asientos:
         if a.id in vendidos:
@@ -97,20 +101,26 @@ def reservar(evento_id: int, datos: ReservaIn, db: Session = Depends(get_db)):
     ids = set(datos.asiento_ids)
     existentes = db.scalars(select(Seat.id).where(Seat.id.in_(ids))).all()
     if len(existentes) != len(ids):
-        raise HTTPException(404, "AlgÃºn asiento no existe")
+        raise HTTPException(404, "Algún asiento no existe")
+
+    en_venta = {(p.zona, p.nivel) for p in db.scalars(
+        select(PriceCategory).where(PriceCategory.event_id == evento_id))}
+    if any((a.zona, a.nivel) not in en_venta
+           for a in db.scalars(select(Seat).where(Seat.id.in_(ids)))):
+        raise HTTPException(409, "Algún asiento no está a la venta en este evento")
 
     ahora_ = ahora()
     # 1. Quitar reservas caducadas de esos asientos
     db.execute(delete(Hold).where(Hold.event_id == evento_id,
                                   Hold.seat_id.in_(ids),
                                   Hold.expires_at <= ahora_))
-    # 2. Si alguno ya estÃ¡ vendido, paramos
+    # 2. Si alguno ya está vendido, paramos
     vendido = db.scalars(select(Ticket.id).where(
         Ticket.event_id == evento_id, Ticket.seat_id.in_(ids))).first()
     if vendido:
         db.rollback()
-        raise HTTPException(409, "AlgÃºn asiento ya estÃ¡ vendido")
-    # 3. Crear las reservas; si otra persona llegÃ³ antes, la base de datos
+        raise HTTPException(409, "Algún asiento ya está vendido")
+    # 3. Crear las reservas; si otra persona llegó antes, la base de datos
     #    lo rechaza gracias al UNIQUE de la tabla hold
     caduca = ahora_ + timedelta(minutes=MINUTOS_RESERVA)
     db.add_all([Hold(event_id=evento_id, seat_id=i,
@@ -120,7 +130,7 @@ def reservar(evento_id: int, datos: ReservaIn, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "AlgÃºn asiento ya estÃ¡ reservado")
+        raise HTTPException(409, "Algún asiento ya está reservado")
     return {"asiento_ids": sorted(ids), "caduca": caduca.isoformat()}
 
 
@@ -169,7 +179,7 @@ def listar_sectores(evento_id: int, db: Session = Depends(get_db)):
         {"sector": s, "zona": z, "nivel": n, "total": t,
          "libres": t - vendidos.get(s, 0) - reservados.get(s, 0),
          "precio_centimos": precios[(z, n)]}
-        for s, z, n, t in totales
+        for s, z, n, t in totales if (z, n) in precios
     ]
 
 class PagoIn(BaseModel):
@@ -205,7 +215,7 @@ def pagar(evento_id: int, datos: PagoIn, db: Session = Depends(get_db)):
     # 4. Crear el pedido y una entrada por asiento
     pedido = Order(event_id=evento_id, email=datos.email, total_centimos=total)
     db.add(pedido)
-    db.flush()  # asÃ­ el pedido ya tiene su id
+    db.flush()  # así el pedido ya tiene su id
     pedido_id = pedido.id
     entradas = []
     for seat_id in sorted(ids):
@@ -227,7 +237,7 @@ def pagar(evento_id: int, datos: PagoIn, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "AlgÃºn asiento ya estÃ¡ vendido")
+        raise HTTPException(409, "Algún asiento ya está vendido")
     return {"pedido_id": pedido_id, "total_centimos": total, "entradas": entradas}
 
 
@@ -251,7 +261,7 @@ def ver_entrada(token: str, db: Session = Depends(get_db)):
         "zona": s.zona, "nivel": s.nivel, "sector": s.sector,
         "fila": s.fila, "numero": s.numero, "pmr": s.pmr,
         "precio_centimos": t.precio_centimos, "valida": True,
-        "aviso": "Maqueta no oficial. Entrada de demostraciÃ³n sin validez real.",
+        "aviso": "Maqueta no oficial. Entrada de demostración sin validez real.",
     }
 
 
