@@ -1,3 +1,4 @@
+import { inyectarEstilos } from "/ui.js?v=5";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, traducirPagina } from "/i18n.js";
@@ -301,34 +302,38 @@ function salirDeVista() {
 }
 
 // ---------- Textos en pantalla ----------
-function crearCaja(css) {
+function crearCaja(css, clase = "") {
   const d = document.createElement("div");
-  d.style.cssText = "position:fixed;background:#000c;padding:8px 12px;border-radius:8px;" +
-    "font-size:13px;line-height:1.6;z-index:2;" + css;
+  d.className = "pnl " + clase;
+  d.style.cssText = "position:fixed;z-index:2;" + css;
   document.body.appendChild(d);
   return d;
 }
 
-const leyenda = crearCaja("left:12px;bottom:12px;");
-leyenda.innerHTML =
-  Object.entries(ZONAS)
-    .map(([zona, z]) => `<span style="color:#${z.color.toString(16).padStart(6, "0")}">■</span> ${nombreZona(zona)}`)
-    .join("<br>") +
-  `<br><small>${t("ley_doble")}</small>` +
-  `<br><small>${t("ley_v")}</small>` +
-  `<br><small>${t("ley_girar")}</small>` +
-  `<br><span style='color:#2ecc71'>■</span> ${t("ley_libre")} <span style='color:#f1c40f'>■</span> ${t("ley_reservado")} ` +
-  `<span style='color:#7f8c8d'>■</span> ${t("ley_ocupado")} <span style='color:#00d4ff'>■</span> ${t("ley_elegido")} ` +
-  `<span style='color:#ff6fb5'>■</span> ${t("ley_accesible")}` +
-  `<br><small>${t("ley_geo")}</small>`;
+inyectarEstilos();
 
-// En pantallas pequeñas la leyenda empieza plegada y se abre con un botón
-const leyendaCompleta = leyenda.innerHTML;
-let leyendaAbierta = !(innerWidth < 700 || innerHeight < 500);
+const leyenda = crearCaja("left:12px;bottom:12px;", "ley");
+const hexColor = (c) => "#" + c.toString(16).padStart(6, "0");
+const ES_EN = document.documentElement.lang === "en";
+const leyendaCompleta =
+  `<div class="ley-cuerpo"><div class="ley-zonas">` +
+  Object.entries(ZONAS)
+    .map(([zona, z]) => `<span class="chip-z" style="--c:${hexColor(z.color)}"><i></i>${nombreZona(zona)}</span>`)
+    .join("") +
+  `</div><div class="ley-estados">` +
+  [["#2ecc71", "ley_libre"], ["#f1c40f", "ley_reservado"], ["#7f8c8d", "ley_ocupado"],
+   ["#00d4ff", "ley_elegido"], ["#ff6fb5", "ley_accesible"]]
+    .map(([c, k]) => `<span><i class="punto" style="background:${c}"></i>${t(k)}</span>`).join("") +
+  `</div><div class="ley-ayuda"><div>${t("ley_doble")}</div><div>${t("ley_v")}</div><div>${t("ley_girar")}</div></div>` +
+  `<p class="ley-pie">${t("ley_geo")}</p></div>`;
+
+// Plegable: empieza abierta solo en pantallas grandes
+let leyendaAbierta = innerWidth >= 1300 && innerHeight >= 700;
 function pintarLeyenda() {
-  leyenda.innerHTML = (leyendaAbierta ? leyendaCompleta + "<br>" : "") +
-    `<a id="alternar-leyenda" style="cursor:pointer;text-decoration:underline">` +
-    `${leyendaAbierta ? t("ley_ocultar") : t("ley_mostrar")}</a>`;
+  leyenda.classList.toggle("cerrada", !leyendaAbierta);
+  leyenda.innerHTML =
+    `<button id="alternar-leyenda" class="ley-cab"><span>${ES_EN ? "Legend" : "Leyenda"}</span><i>▾</i></button>` +
+    (leyendaAbierta ? leyendaCompleta : "");
   leyenda.querySelector("#alternar-leyenda").addEventListener("click", () => {
     leyendaAbierta = !leyendaAbierta;
     pintarLeyenda();
@@ -337,19 +342,19 @@ function pintarLeyenda() {
 pintarLeyenda();
 if (innerWidth < 700) leyenda.style.bottom = "100px";  // en vertical, por encima del buscador
 
-const tooltip = crearCaja("display:none;pointer-events:none;");
-const panel = crearCaja("right:12px;bottom:12px;display:none;min-width:180px;");
+const tooltip = crearCaja("display:none;pointer-events:none;", "tip");
+const panel = crearCaja("right:12px;bottom:12px;display:none;min-width:230px;");
 if (innerWidth < 700) panel.style.bottom = "100px";  // en vertical, por encima del buscador
-const carrito = crearCaja("right:12px;top:36px;display:none;min-width:240px;max-width:280px;");
-const botonVolver = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
+const carrito = crearCaja("right:12px;top:92px;display:none;width:310px;max-width:calc(100vw - 24px);");
+const botonVolver = crearCaja("left:50%;transform:translateX(-50%);top:44px;display:none;", "pill");
 botonVolver.textContent = t("volver_estadio");
 botonVolver.addEventListener("click", () => salirDelSector(true));
-const botonSector = crearCaja("left:50%;transform:translateX(-50%);top:36px;display:none;cursor:pointer;");
+const botonSector = crearCaja("left:50%;transform:translateX(-50%);top:44px;display:none;", "pill");
 botonSector.textContent = t("volver_sector");
 botonSector.addEventListener("click", salirDeVista);
 
 // Botón "ver desde aquí": sale al tocar un asiento (en el móvil no hay tecla V)
-const botonVista = crearCaja("left:50%;transform:translateX(-50%);top:84px;display:none;cursor:pointer;");
+const botonVista = crearCaja("left:50%;transform:translateX(-50%);top:92px;display:none;", "pill");
 let asientoTocado = -1;        // último asiento tocado o clicado
 let asientoTocadoMalla = null; // de qué sector era, para no confundirlo al cambiar de sector
 botonVista.addEventListener("click", () => {
@@ -376,7 +381,7 @@ if (innerWidth < 700) {
 }
 
 // Selector de evento (arriba a la izquierda)
-const selectorEvento = crearCaja("left:12px;top:36px;");
+const selectorEvento = crearCaja("left:12px;top:44px;", "sel-evento");
 try {
   const respuestaEventos = await fetch("/api/eventos");
   const eventos = await respuestaEventos.json();
@@ -386,7 +391,7 @@ try {
   const opciones = eventos
     .map((e) => `<option value="${e.id}"${e.id === EVENTO_ID ? " selected" : ""}>${nombreEvento(e.nombre)}</option>`)
     .join("");
-  selectorEvento.innerHTML = `<select id="evento" style="padding:4px">${opciones}</select>`;
+  selectorEvento.innerHTML = `<select id="evento">${opciones}</select>`;
   const lista = selectorEvento.querySelector("#evento");
   lista.addEventListener("change", () => {
     if (reserva) {
@@ -428,9 +433,17 @@ addEventListener("keydown", (e) => {
   }
 });
 
-const textoSector = (d) =>
-  `<b>${t("sector", { sector: d.sector })}</b><br>${nombreZona(d.zona)} · ${nombreNivel(d.nivel)}<br>` +
-  `${t("libres_de", { libres: d.libres, total: d.total })}<br>${t("desde", { precio: euros(d.precio_centimos) })}`;
+const textoSector = (d) => {
+  const pct = d.total ? Math.round((100 * d.libres) / d.total) : 0;
+  const c = hexColor((ZONAS[d.zona] || { color: 0xffb21e }).color);
+  const num = String(d.sector).split("-").pop();
+  return `<div class="sec-cab" style="--c:${c}"><div class="sec-ins">${num}</div>` +
+    `<div><div class="sec-titulo">${t("sector", { sector: d.sector })}</div>` +
+    `<div class="sec-sub" style="margin:0">${nombreZona(d.zona)} · ${nombreNivel(d.nivel)}</div></div></div>` +
+    `<div class="barra"><i style="width:${pct}%"></i></div>` +
+    `<div class="sec-fila"><span>${t("libres_de", { libres: d.libres, total: d.total })}</span></div>` +
+    `<div class="sec-precio"><span>${t("desde", { precio: "" }).replace(/\s*$/, "")}</span><b>${euros(d.precio_centimos)}</b></div>`;
+};
 
 let temporizadorAviso = null;
 function avisar(texto) {
@@ -492,19 +505,25 @@ function actualizarCarrito() {
   let total = 0;
   const lineas = [...seleccion.values()].map((a) => {
     total += a.precio_centimos;
-    return t("linea_carrito", { sector: a.sector, fila: a.fila, numero: a.numero, precio: euros(a.precio_centimos) });
+    return `<div class="lin"><div class="d"><b>${a.sector}</b><small>${t("asiento", { fila: a.fila, numero: a.numero })}</small></div>` +
+      `<div class="p">${euros(a.precio_centimos)}</div></div>`;
   });
   const pie = reserva
-    ? `${t("tiempo_restante")} <b id="cuenta">${formatoTiempo(reserva.caduca - new Date())}</b><br>` +
-      `<input id="email" type="email" placeholder="${t("email_ph")}" ` +
-      `style="margin:6px 0;padding:4px;width:100%;box-sizing:border-box"><br>` +
-      `<button id="pagar" style="cursor:pointer;padding:6px 10px">${t("pagar")}</button>` +
-      `<br><small>${t("no_cobra")}</small>`
-    : `<button id="reservar" style="cursor:pointer;padding:6px 10px;margin-top:4px">${t("reservar")}</button>` +
-      `<br><a id="vaciar" style="cursor:pointer;text-decoration:underline">${t("vaciar")}</a>`;
-  carrito.innerHTML =
-    `<b>${reserva ? t("tu_reserva") : t("tu_seleccion")} (${seleccion.size}/${MAX_ASIENTOS})</b><br>${lineas.join("<br>")}` +
-    `<br><b>${t("total", { precio: euros(total) })}</b><br>${pie}`;
+    ? `<div class="crono"><span>${t("tiempo_restante")}</span><b id="cuenta">${formatoTiempo(reserva.caduca - new Date())}</b></div>` +
+      `<input id="email" class="campo" type="email" placeholder="${t("email_ph")}" autocomplete="email">` +
+      `<button id="pagar" class="btn btn-main">${t("pagar")}</button>` +
+      `<small class="nota">${t("no_cobra")}</small>`
+    : `<button id="reservar" class="btn btn-main">${t("reservar")}</button>` +
+      `<div style="text-align:center"><button id="vaciar" class="enlace">${t("vaciar")}</button></div>`;
+  carrito.id = "carrito-pnl";
+  const pasos = `<div class="pasos"><span data-n="1" class="hecho">${ES_EN ? "Seats" : "Asientos"}</span><hr>` +
+    `<span data-n="2" class="${reserva ? "hecho" : "on"}">${ES_EN ? "Hold" : "Reserva"}</span><hr>` +
+    `<span data-n="3" class="${reserva ? "on" : ""}">${ES_EN ? "Pay" : "Pago"}</span></div>`;
+  carrito.innerHTML = pasos +
+    `<div class="cesta-cab"><b style="font-size:15px">${reserva ? t("tu_reserva") : t("tu_seleccion").replace(/\s*\(.*$/, "")}</b>` +
+    `<span class="n">${seleccion.size}/${MAX_ASIENTOS}</span></div>` +
+    `<div>${lineas.join("")}</div>` +
+    `<div class="total"><span>${t("total", { precio: "" }).replace(/[:：]?\s*$/, "")}</span><span>${euros(total)}</span></div>${pie}`;
   carrito.querySelector("#vaciar")?.addEventListener("click", vaciarSeleccion);
   carrito.querySelector("#reservar")?.addEventListener("click", reservar);
   carrito.querySelector("#pagar")?.addEventListener("click", pagar);
@@ -624,25 +643,27 @@ async function pagar() {
 
 function mostrarEntradas(pedido) {
   const tarjetas = pedido.entradas.map((ent) => `
-    <div style="background:#111a33;border-radius:12px;padding:16px;width:210px;text-align:center">
-      <a href="/api/entradas/${ent.qr_token}" target="_blank" rel="noopener">
-        <img src="/api/entradas/${ent.qr_token}/qr.svg" alt="${t("qr_alt")}" width="170" height="170"
-             style="background:#fff;padding:6px;border-radius:8px">
-      </a>
-      <div style="margin-top:8px;line-height:1.6">
-        <b>${nombreZona(ent.zona)}</b> · ${nombreNivel(ent.nivel)}<br>
-        ${t("ticket_sector", { sector: ent.sector })}<br>${t("asiento", { fila: ent.fila, numero: ent.numero })}<br>${euros(ent.precio_centimos)}<br>
-        <a href="/api/entradas/${ent.qr_token}/qr.svg" download="entrada-${ent.codigo_asiento}.svg"
-           style="color:#7fd1ff">${t("descargar_qr")}</a>
+    <div class="entrada">
+      <div class="top"><b>${nombreZona(ent.zona)} · ${nombreNivel(ent.nivel)}</b><span>${t("ticket_sector", { sector: ent.sector })}</span></div>
+      <div class="cuerpo">
+        <div class="fila"><span>${t("asiento", { fila: ent.fila, numero: ent.numero })}</span><b>${euros(ent.precio_centimos)}</b></div>
+      </div>
+      <div class="corte"></div>
+      <div class="qr">
+        <a href="/api/entradas/${ent.qr_token}" target="_blank" rel="noopener">
+          <img src="/api/entradas/${ent.qr_token}/qr.svg" alt="${t("qr_alt")}" width="170" height="170">
+        </a>
+        <a class="d" href="/api/entradas/${ent.qr_token}/qr.svg" download="entrada-${ent.codigo_asiento}.svg">${t("descargar_qr")}</a>
       </div>
     </div>`).join("");
+  pantallaEntradas.className = "ent-fondo";
   pantallaEntradas.innerHTML = `
-    <div style="max-width:960px;margin:0 auto;color:#fff;font-family:system-ui,sans-serif">
-      <h2 style="margin-top:32px">${t("compra_ok")}</h2>
+    <div style="max-width:980px;margin:0 auto;color:#fff;font-family:Inter,'Segoe UI',system-ui,sans-serif">
+      <div class="ent-cab"><h2>${t("compra_ok")}</h2>
       <p>${t("pedido", { id: pedido.pedido_id, precio: euros(pedido.total_centimos) })}<br>
-      <small>${t("entradas_demo")}</small></p>
-      <div style="display:flex;flex-wrap:wrap;gap:16px">${tarjetas}</div>
-      <button id="cerrar-entradas" style="cursor:pointer;padding:8px 14px;margin:24px 0">${t("cerrar")}</button>
+      <small style="color:#9fb0cf">${t("entradas_demo")}</small></p></div>
+      <div class="ent-lista">${tarjetas}</div>
+      <button id="cerrar-entradas" class="btn btn-suave" style="margin:28px 0 40px">${t("cerrar")}</button>
     </div>`;
   pantallaEntradas.querySelector("#cerrar-entradas").addEventListener("click", cerrarEntradas);
   pantallaEntradas.style.display = "block";
@@ -743,11 +764,11 @@ render.domElement.addEventListener("pointerup", (e) => {
   if (elegido) {
     elegido.material.emissive.setHex(0xb27a14);
     if (elegido.userData.bloqueado) {  // zona sin venta (la marca escenario.js)
-      panel.innerHTML = `<b>${t("sector", { sector: elegido.userData.datos.sector })}</b><br>${t("zona_restringida")}<br>` +
-        `<small>${t("no_disponible_concierto")}</small>`;
+      panel.innerHTML = `<div class="sec-titulo">${t("sector", { sector: elegido.userData.datos.sector })}</div>` +
+        `<div class="sec-sub">${t("zona_restringida")}</div><small>${t("no_disponible_concierto")}</small>`;
     } else {
       panel.innerHTML = textoSector(elegido.userData.datos) +
-        `<br><button id="ver-asientos" style="cursor:pointer;padding:8px 12px;margin-top:6px">${t("ver_asientos")}</button>`;
+        `<button id="ver-asientos" class="btn btn-main" style="margin-top:10px">${t("ver_asientos")}</button>`;
       const sectorTocado = elegido;
       panel.querySelector("#ver-asientos").addEventListener("click", () => {
         panel.style.display = "none";  // el cuadro ya cumplió: no se queda tapando
@@ -880,7 +901,7 @@ render.setAnimationLoop(() => {
 
 
 // ---------- Búsqueda en lenguaje natural (el código está en busqueda.js) ----------
-const { iniciarBusqueda } = await import("/busqueda.js");
+const { iniciarBusqueda } = await import("/busqueda.js?v=5");
 iniciarBusqueda({
   eventoId: EVENTO_ID,
   sectores: mallasSector,

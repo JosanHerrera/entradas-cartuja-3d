@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Estadio La Cartuja 3D (maqueta no oficial)</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #0b1020; overflow: hidden;
-                 color: #fff; font-family: system-ui, sans-serif; }
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
+                 color: #fff; font-family: "Public Sans", system-ui, sans-serif; }
     #aviso { position: fixed; top: 0; left: 0; right: 0; z-index: 2;
              padding: 6px 12px; background: #000a; font-size: 13px;
              text-align: center; }
@@ -22,24 +22,25 @@
   </script>
 </head>
 <body>
-  <div id="cargando" style="position:fixed;inset:0;background:#0a1020;color:#fff;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;font-family:sans-serif;font-size:18px;z-index:50;transition:opacity .4s">
+  <div id="cargando" style="position:fixed;inset:0;background:radial-gradient(900px 500px at 50% 40%,#1b2570 0%,#0b0f2a 70%);color:#fff;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;font-family:'Public Sans',system-ui,sans-serif;font-size:18px;font-weight:600;z-index:50;transition:opacity .4s">
     <div>Cargando estadio…</div>
-    <div style="width:260px;height:6px;background:#26304a;border-radius:3px;overflow:hidden">
-      <div id="cargando-barra" style="height:100%;width:0;background:#2ecc71;border-radius:3px;animation:cargaBarra 2.1s cubic-bezier(.3,.6,.4,1) forwards;transition:width .3s"></div>
+    <div style="width:260px;height:6px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden">
+      <div id="cargando-barra" style="height:100%;width:0;background:linear-gradient(90deg,#ffb21e,#ff9a1f);border-radius:3px;animation:cargaBarra 2.1s cubic-bezier(.3,.6,.4,1) forwards;transition:width .3s"></div>
     </div>
   </div>
   <script>setTimeout(() => document.getElementById("cargando")?.remove(), 15000);</script>
   <div id="aviso">Maqueta no oficial. Datos de demostración.</div>
-  <script type="module" src="/main.js"></script>
+  <script type="module" src="/main.js?v=5"></script>
 
   <a id="volver-web" href="/">‹ Palco</a>
 <style>
-  #volver-web { position: fixed; top: 34px; left: 296px; z-index: 60; text-decoration: none;
-    font: 700 15px/1 system-ui, sans-serif; color: #0f1433; background: #ffb21e;
-    border-radius: 999px; padding: 13px 18px; box-shadow: 0 4px 14px #0006; }
-  #volver-web:hover { background: #ffc24d; }
+  #volver-web { position: fixed; top: 44px; left: 282px; z-index: 60; text-decoration: none;
+    font: 700 14px/1 "Public Sans", system-ui, sans-serif; color: #1a1204;
+    background: linear-gradient(180deg, #ffb21e, #ff9a1f);
+    border-radius: 999px; padding: 14px 20px; box-shadow: 0 6px 18px rgba(255,150,30,.35); }
+  #volver-web:hover { filter: brightness(1.08); }
   #volver-web:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  @media (max-width: 699px) { #volver-web { top: 90px; left: 16px; } }
+  @media (max-width: 699px) { #volver-web { top: 100px; left: 12px; padding: 10px 16px; } }
 </style>
 <script type="module">
   import { idioma } from "/i18n.js";

@@ -4,35 +4,35 @@ import { t, idioma } from "/i18n.js";
 
 export function iniciarBusqueda(app) {
   const caja = document.createElement("div");
+  caja.className = "pnl bus";
   caja.style.cssText =
     "position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:2;" +
-    "width:min(540px,calc(100vw - 24px));background:#000c;padding:8px 12px;" +
-    "border-radius:8px;font-size:13px;line-height:1.5;";
+    "width:min(560px,calc(100vw - 24px));";
 
   const resultado = document.createElement("div");
-  resultado.style.cssText = "margin-bottom:6px;max-height:40vh;overflow:auto;";
+  resultado.className = "bus-res";
+  resultado.style.display = "none";
 
   const fila = document.createElement("div");
-  fila.style.cssText = "display:flex;gap:6px;";
+  fila.className = "bus-fila";
   const campo = document.createElement("input");
   campo.type = "text";
   campo.maxLength = 200;
   campo.placeholder = t("bus_ph");
-  campo.style.cssText = "flex:1;padding:6px;min-width:0;";
   const boton = document.createElement("button");
   boton.textContent = t("bus_buscar");
-  boton.style.cssText = "cursor:pointer;padding:6px 10px;";
   fila.append(campo, boton);
 
   const nota = document.createElement("small");
+  nota.className = "bus-nota";
   nota.textContent = t("bus_nota");
 
   caja.append(resultado, fila, nota);
   document.body.appendChild(caja);
 
-  function linea(texto, css = "") {
+  function linea(texto, clase = "") {
     const d = document.createElement("div");
-    d.style.cssText = css;
+    d.className = clase;
     d.textContent = texto;
     return d;
   }
@@ -72,23 +72,25 @@ export function iniciarBusqueda(app) {
 
   function cerrar() {
     resultado.replaceChildren();
+    resultado.style.display = "none";
   }
 
   function mostrar(datos) {
     resultado.replaceChildren();
+    resultado.style.display = "grid";
     const cabecera = document.createElement("div");
-    cabecera.style.cssText = "display:flex;justify-content:space-between;gap:8px;";
+    cabecera.className = "bus-ent";
     const botonCerrar = document.createElement("button");
+    botonCerrar.className = "bus-x";
     botonCerrar.textContent = t("bus_cerrar");
-    botonCerrar.style.cssText = "cursor:pointer;padding:2px 8px;flex:none;";
     botonCerrar.addEventListener("click", cerrar);
-    cabecera.append(linea(datos.entendido, "color:#9fd3ff"), botonCerrar);
+    cabecera.append(linea(datos.entendido), botonCerrar);
     resultado.append(cabecera);
-    for (const aviso of datos.avisos) resultado.append(linea("⚠ " + aviso));
-    resultado.append(linea(datos.explicacion, "margin:4px 0"));
+    for (const aviso of datos.avisos) resultado.append(linea("⚠ " + aviso, "bus-av"));
+    resultado.append(linea(datos.explicacion));
     datos.propuestas.forEach((p, i) => {
       const b = document.createElement("button");
-      b.style.cssText = "display:block;width:100%;text-align:left;margin:4px 0;padding:6px;cursor:pointer;";
+      b.className = "bus-opcion";
       b.textContent = t("bus_opcion", { n: i + 1, desc: describir(p) });
       b.addEventListener("click", () => elegir(p));
       resultado.append(b);
@@ -103,15 +105,17 @@ export function iniciarBusqueda(app) {
     boton.disabled = true;
     boton.textContent = t("bus_buscando");
     try {
-            const respuesta = await fetch(`/api/eventos/${app.eventoId}/buscar?q=${encodeURIComponent(q)}&lang=${idioma}`);
+      const respuesta = await fetch(`/api/eventos/${app.eventoId}/buscar?q=${encodeURIComponent(q)}&lang=${idioma}`);
       if (!respuesta.ok) {
         resultado.replaceChildren(linea(t("bus_error")));
+        resultado.style.display = "grid";
         return;
       }
       mostrar(await respuesta.json());
     } catch (error) {
       console.error(error);
       resultado.replaceChildren(linea(t("av_sin_servidor")));
+      resultado.style.display = "grid";
     } finally {
       buscando = false;
       boton.disabled = false;
@@ -124,7 +128,8 @@ export function iniciarBusqueda(app) {
     if (e.key === "Enter") buscar();
     if (e.key === "Escape") cerrar();
   });
-}
 
-const frasePortada = new URLSearchParams(location.search).get("q");
-if (frasePortada) { campo.value = frasePortada.slice(0, 200); buscar(); }
+  // Si llegas desde la portada con ?q=..., se busca solo
+  const frasePortada = new URLSearchParams(location.search).get("q");
+  if (frasePortada) { campo.value = frasePortada.slice(0, 200); buscar(); }
+}
