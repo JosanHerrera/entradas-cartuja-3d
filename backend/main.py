@@ -124,6 +124,21 @@ def reservar(evento_id: int, datos: ReservaIn, db: Session = Depends(get_db)):
     return {"asiento_ids": sorted(ids), "caduca": caduca.isoformat()}
 
 
+class AnularIn(BaseModel):
+    session_id: str = Field(min_length=8, max_length=64)
+    asiento_ids: list[int] = Field(min_length=1, max_length=8)
+
+
+@app.delete("/api/eventos/{evento_id}/reservas")
+def anular_reserva(evento_id: int, datos: AnularIn, db: Session = Depends(get_db)):
+    """Anula TUS reservas temporales: los asientos quedan libres al momento."""
+    r = db.execute(delete(Hold).where(
+        Hold.event_id == evento_id, Hold.seat_id.in_(set(datos.asiento_ids)),
+        Hold.session_id == datos.session_id))
+    db.commit()
+    return {"anuladas": r.rowcount}
+
+
 @app.get("/api/eventos/{evento_id}/sectores")
 def listar_sectores(evento_id: int, db: Session = Depends(get_db)):
     if db.get(Event, evento_id) is None:

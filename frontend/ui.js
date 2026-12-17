@@ -151,7 +151,7 @@ const CSS = `
 .sec-ins{width:38px;height:38px;border-radius:12px;background:var(--c);display:grid;place-items:center;font-weight:800;font-size:12px;
   box-shadow:0 0 18px color-mix(in srgb,var(--c) 70%,transparent);flex:none}
 .sec-titulo{font-size:17px!important}
-.sec-precio{display:flex;align-items:baseline;justify-content:space-between;margin-top:6px}
+.sec-precio{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:6px}
 .sec-precio span{color:var(--pal-suave);font-size:12px}
 .sec-precio b{font-size:22px;color:#ffb21e}
 
@@ -162,7 +162,12 @@ const CSS = `
 .pasos .on{color:#fff}.pasos .on::before{background:#ffb21e;color:#1a1204}
 .pasos .hecho::before{content:"✓";background:#2ecc71;color:#06220f}
 .pasos hr{flex:1;margin:0;min-width:8px}
-#carrito-pnl{border-top:3px solid #ffb21e}
+#carrito-pnl{border-top:3px solid #ffb21e;flex-direction:column;max-height:calc(100vh - 112px);overflow:hidden}
+#carrito-pnl>*{flex:none}
+#anular{color:#ffb4b4;font-size:13px;padding:8px 0 2px}#anular:hover{color:#fff}
+#carrito-pnl .cesta-lista{flex:1 1 auto;min-height:60px;overflow-y:auto;margin-right:-6px;padding-right:6px;scrollbar-width:thin;scrollbar-color:rgba(255,178,30,.5) transparent}
+#carrito-pnl .cesta-lista::-webkit-scrollbar{width:6px}
+#carrito-pnl .cesta-lista::-webkit-scrollbar-thumb{background:rgba(255,178,30,.5);border-radius:6px}
 .btn-main{border-radius:999px;padding:12px 16px;font-size:14.5px}
 .pill{background:linear-gradient(180deg,#ffb21e,#ff9a1f)!important;color:#1a1204!important;border:0!important;box-shadow:0 6px 18px rgba(255,150,30,.35)}
 .pill:hover{filter:brightness(1.08)}

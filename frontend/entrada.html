@@ -87,6 +87,8 @@
     const COLOR = { preferencia: "#e0173f", fondo: "#d6153b", gol_norte: "#3a62ff", gol_sur: "#3a62ff" };
     const token = new URLSearchParams(location.search).get("t") || "";
     const raiz = document.getElementById("raiz");
+    const palco = (c) => /-P(\d+)$/.exec(c);
+    const nivelTxt = (n) => (n === "palco" ? (EN ? "Box" : "Palco") : nombreNivel(n));
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
     function error() {
@@ -116,9 +118,9 @@
               <h1>${esc(nombreEvento(e.evento))}</h1>
               <div class="lugar">Estadio La Cartuja · Sevilla</div>
             </div>
-            <div class="zona"><i></i>${esc(nombreZona(e.zona))} · ${esc(nombreNivel(e.nivel))}</div>
+            <div class="zona"><i></i>${esc(nombreZona(e.zona))} · ${esc(nivelTxt(e.nivel))}</div>
             <div class="datos">
-              <div class="dato"><span>${EN ? "Sector" : "Sector"}</span><b>${esc(e.sector)}</b></div>
+              <div class="dato"><span>${palco(e.sector) ? (EN ? "Box" : "Palco") : "Sector"}</span><b>${palco(e.sector) ? Number(palco(e.sector)[1]) : esc(e.sector)}</b></div>
               <div class="dato"><span>${EN ? "Row" : "Fila"}</span><b>${esc(e.fila)}</b></div>
               <div class="dato"><span>${EN ? "Seat" : "Asiento"}</span><b>${esc(e.numero)}</b></div>
             </div>
