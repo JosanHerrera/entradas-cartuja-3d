@@ -201,7 +201,7 @@ function dibujarAsientos(malla, asientos) {
       const hueco = ((g.sb - g.sa) / lista.length) * (1 + fondo * p.k);  // las filas de fuera son más largas en las esquinas
       posicion.set(p.x + p.nx * fondo, y, p.z + p.nz * fondo);
       giro.setFromAxisAngle(eje, Math.atan2(-p.tz, p.tx));
-      escala.set(hueco * 0.75, 1, dz * 0.7);
+      escala.set(hueco * 0.6, 1, dz * 0.5);  // más aire entre asientos y entre filas
       m.compose(posicion, giro, escala);
       inst.setMatrixAt(k, m);
       inst.setColorAt(k, color.setHex(colorDe(a)));
