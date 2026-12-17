@@ -2,7 +2,7 @@ import { inyectarEstilos } from "/ui.js?v=7";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, traducirPagina } from "/i18n.js";
-import { construirOvalo } from "/oval.js";
+import { construirOvalo } from "/oval.js?v=9";
 import { aplicarCesped, crearSuelo, crearBloom, crearPorteriasYVallas } from "/ambiente.js";
 import { prepararFotos, fotoMasCercana, cargarFoto, mostrarFoto, ocultarFoto } from "/vistas360.js";
 traducirPagina();  // título, idioma de la página y aviso fijo
@@ -31,8 +31,8 @@ let FOV_NORMAL = fovParaPantalla();
 const ZONAS = {
   preferencia: { color: 0xd6153b },
   fondo:       { color: 0xc4122f },
-  gol_norte:   { color: 0x1f4dff },
-  gol_sur:     { color: 0x2a63ff },
+  gol_norte:   { color: 0x3fa0ff },
+  gol_sur:     { color: 0x52b0ff },
 };
 
 // DEMO: cada nivel es una rampa. "altura" es la altura del borde de atrás;
@@ -55,8 +55,8 @@ const COLOCACION = {
   gol_sur:     { largo: CAMPO.ancho + 2 * DIST_LATERAL, dist: DIST_GOL, pos: [CAMPO.largo / 2, 0, 0], giro: Math.PI / 2 },
 };
 
-const COLORES_ASIENTO = { libre: 0x1aff6e, reservado: 0xffd21f, vendido: 0x363c55 };
-const COLOR_ELEGIDO = 0x00e5ff;
+const COLORES_ASIENTO = { libre: 0xc4cad8, reservado: 0xffd21f, vendido: 0x363c55 };
+const COLOR_ELEGIDO = 0x1e6bff;
 const COLOR_HOVER = 0xffffff;  // asiento bajo el ratón
 const VISTA_GENERAL = new THREE.Vector3(0, 190, 260);
 
@@ -217,6 +217,7 @@ function dibujarAsientos(malla, asientos) {
 async function entrarEnSector(malla) {
   salirDelSector(false);
   sectorAbierto = malla;
+  panel.style.display = "none";
   const d = malla.userData.datos;
   if (d.nivel === "palco") pintarSector(malla, "normal");  // oculta su cristal
   const respuesta = await fetch(`/api/eventos/${EVENTO_ID}/sectores/${d.sector}/asientos`);
@@ -363,8 +364,8 @@ const leyendaCompleta =
     .map(([zona, z]) => `<span class="chip-z" style="--c:${hexColor(z.color)}"><i></i>${nombreZona(zona)}</span>`)
     .join("") +
   `</div><div class="ley-estados">` +
-  [["#1aff6e", "ley_libre"], ["#ffd21f", "ley_reservado"], ["#363c55", "ley_ocupado"],
-   ["#00e5ff", "ley_elegido"], ["#ff6fb5", "ley_accesible"]]
+  [["#c4cad8", "ley_libre"], ["#ffd21f", "ley_reservado"], ["#363c55", "ley_ocupado"],
+   ["#1e6bff", "ley_elegido"], ["#ff6fb5", "ley_accesible"]]
     .map(([c, k]) => `<span><i class="punto" style="background:${c}"></i>${t(k)}</span>`).join("") +
   `</div><div class="ley-ayuda"><div>${t("ley_doble")}</div><div>${t("ley_v")}</div><div>${t("ley_girar")}</div></div>` +
   `<p class="ley-pie">${t("ley_geo")}</p></div>`;
@@ -430,6 +431,15 @@ if (innerWidth < 700) {
     maxHeight: "42vh", fontSize: "12px", lineHeight: "1.4",
   });
 }
+
+// Que el carrito (arriba) y la tarjeta del sector (abajo) nunca se tapen entre sí
+function ajustarPaneles() {
+  if (innerWidth < 700) return;
+  const libre = panel.style.display === "none" ? 0 : panel.offsetHeight + 12;
+  carrito.style.maxHeight = `${Math.max(180, innerHeight - 92 - 12 - libre)}px`;
+}
+new ResizeObserver(ajustarPaneles).observe(panel);
+addEventListener("resize", ajustarPaneles);
 
 // Selector de evento (arriba a la izquierda)
 const selectorEvento = crearCaja("left:12px;top:44px;", "sel-evento");
@@ -853,7 +863,7 @@ render.domElement.addEventListener("pointerup", (e) => {
         entrarEnSector(sectorTocado);
       });
     }
-    panel.style.display = "block";
+    panel.style.display = sectorAbierto ? "none" : "block";  // dentro de un sector no se muestra: tapaba el carrito
   } else {
     panel.style.display = "none";
   }

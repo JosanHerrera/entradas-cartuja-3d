@@ -51,6 +51,9 @@ export function crearContorno(a, b, R = RADIO_ESQUINA) {
 // Tramo de la zona en el anillo: [desde, hasta] en metros
 const ORDEN_ZONAS = ["preferencia", "gol_norte", "fondo", "gol_sur"];
 
+// true = estadio en gris y color de zona solo al señalar; false = colores de zona siempre
+const MODO_GRIS = false;
+
 function mallaSector(contorno, sa, sb, offset, prof, h0, h1) {
   const n = Math.max(2, Math.ceil((sb - sa) / 3));
   const A = [], B = [], C = [], D = [];
@@ -292,7 +295,15 @@ export function construirOvalo({ sectores, CAMPO, DIST_LATERAL, DIST_GOL, ORDEN_
         });
         const malla = new THREE.Mesh(geo, material);
         malla.userData.datos = s;
+        // PRUEBA: todo el estadio en gris; el color de la zona aparece al señalar o elegir el sector
+        malla.userData.colorZona = material.color.clone();
+        malla.userData.emisivoZona = material.emissive.clone();
+        if (MODO_GRIS) {
+          material.color.setHex(0xaab0c4).multiplyScalar(0.8 * dim.tono);
+          material.emissive.setHex(0xaab0c4).multiplyScalar(0.5 * dim.tono);
+        }
         malla.userData.emisivoBase = material.emissive.clone();
+        malla.userData.colorBase = material.color.clone();
         malla.userData.geo = { profundidad: dim.profundidad, h0, h1, sa, sb, offset, contorno };
         // centro del sector (para colocar la cámara)
         const p = contorno.en((sa + sb) / 2);
