@@ -82,7 +82,7 @@ function tarjeta(token, e) {
   const bajar = crear("a", "", T.descargar);
   bajar.href = img.src; bajar.download = `entrada-${e.sector}-${e.fila}-${e.numero}.svg`;
   const ver = crear("a", "", T.abrir);
-  ver.href = `/api/entradas/${token}`; ver.target = "_blank"; ver.rel = "noopener";
+  ver.href = `/entrada.html?t=${token}`;
   enlaces.append(bajar, document.createElement("br"), ver);
   qr.append(img, enlaces);
   cuerpo.append(qr);
