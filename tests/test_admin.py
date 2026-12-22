@@ -63,7 +63,7 @@ def test_crear_evento_copia_los_precios_con_multiplicador(client):
     nuevo = r.json()
     assert nuevo["nombre"] == "Concierto de prueba" and nuevo["libres"] == 3
     precios = client.get(f"/api/admin/eventos/{nuevo['id']}/precios", headers=CABECERA).json()
-    assert precios[0]["precio_centimos"] == 36000  # 24000 x 1,5
+    assert [p for p in precios if p["zona"] != "pista"][0]["precio_centimos"] == 36000  # 24000 x 1,5
 
 
 @pytest.mark.parametrize("cambio", [{"fecha": "mañana"}, {"fecha": "2027-13-45"}, {"tipo": "teatro"},
