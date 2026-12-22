@@ -5,8 +5,16 @@ const NOMBRE_NIVEL = {
   baja_nueva: "Baja nueva", baja_antigua: "Baja antigua", media: "Media",
   alta_inferior: "Alta inferior", alta_superior: "Alta superior",
 };
-const ORDEN_ZONA = Object.keys(NOMBRE_ZONA);
-const ORDEN_NIVEL = Object.keys(NOMBRE_NIVEL);
+const ORDEN_ZONA = Object.keys(NOMBRE_ZONA);   // solo las 4 gradas: son las que se pueden bloquear
+// La pista y los palcos son zonas/niveles extra: salen en las tablas, pero no en "Zonas sin venta"
+const TODAS_ZONAS = { ...NOMBRE_ZONA, pista: "Pista" };
+const TODOS_NIVELES = { ...NOMBRE_NIVEL, palco: "Palcos", pista: "Pista" };
+const ORDEN_ZONA_TABLA = Object.keys(TODAS_ZONAS);
+const ORDEN_NIVEL_TABLA = Object.keys(TODOS_NIVELES);
+const fechaBonita = (f) => {
+  const d = new Date(f);
+  return isNaN(d) ? String(f).slice(0, 16) : d.toLocaleString("es-ES", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+};
 
 let clave = sessionStorage.getItem("clave_admin") || "";
 let eventos = [];
@@ -89,14 +97,14 @@ function pintarEventos() {
     barra.append(relleno);
 
     const detalle = el("button", "Detalle");
-    detalle.addEventListener("click", () => verDetalle(e.id));
+    detalle.addEventListener("click", () => verDetalle(e.id, true));
     const reiniciar = el("button", "Reiniciar", { className: "peligro" });
     reiniciar.addEventListener("click", () => reiniciarEvento(e));
 
     const fila = el("tr");
     const celdas = [
       [el("td", e.nombre)],
-      [el("td", String(e.fecha).slice(0, 16))],
+      [el("td", fechaBonita(e.fecha))],
       [el("td", String(e.vendidos), { className: "num" })],
       [el("td", String(e.reservados), { className: "num" })],
       [el("td", String(e.libres), { className: "num" })],
@@ -121,15 +129,16 @@ async function reiniciarEvento(e) {
 }
 
 // ---------- Detalle: ocupación y precios ----------
-async function verDetalle(id) {
+async function verDetalle(id, desplazar = false) {
   seleccionado = id;
   const [ocupacion, precios] = await Promise.all([
     api(`/api/admin/eventos/${id}/ocupacion`),
     api(`/api/admin/eventos/${id}/precios`),
   ]);
   const precioDe = new Map(precios.map((p) => [p.zona + "|" + p.nivel, p.precio_centimos]));
-  ocupacion.sort((a, b) => ORDEN_ZONA.indexOf(a.zona) - ORDEN_ZONA.indexOf(b.zona)
-    || ORDEN_NIVEL.indexOf(a.nivel) - ORDEN_NIVEL.indexOf(b.nivel));
+  const pos = (lista, v) => { const i = lista.indexOf(v); return i < 0 ? 99 : i; };
+  ocupacion.sort((a, b) => pos(ORDEN_ZONA_TABLA, a.zona) - pos(ORDEN_ZONA_TABLA, b.zona)
+    || pos(ORDEN_NIVEL_TABLA, a.nivel) - pos(ORDEN_NIVEL_TABLA, b.nivel));
 
   const evento = eventos.find((e) => e.id === id);
   $("detalle-titulo").textContent = "Ocupación y precios · " + (evento ? evento.nombre : id);
@@ -148,7 +157,7 @@ async function verDetalle(id) {
 
     const fila = el("tr");
     fila.append(
-      el("td", NOMBRE_ZONA[f.zona] || f.zona), el("td", NOMBRE_NIVEL[f.nivel] || f.nivel),
+      el("td", TODAS_ZONAS[f.zona] || f.zona), el("td", TODOS_NIVELES[f.nivel] || f.nivel),
       el("td", String(f.total), { className: "num" }), el("td", String(f.vendidos), { className: "num" }),
       el("td", String(f.reservados), { className: "num" }), el("td", String(f.libres), { className: "num" }),
       el("td", euros(f.ingresos_centimos), { className: "num" }), tdPrecio,
@@ -157,6 +166,7 @@ async function verDetalle(id) {
   }
   await cargarBloqueo(id);
   $("detalle").hidden = false;
+  if (desplazar) $("detalle").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function guardarPrecios() {

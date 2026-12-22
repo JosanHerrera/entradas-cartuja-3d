@@ -3,21 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Administración · Entradas La Cartuja (maqueta)</title>
+  <title>Administración · Palco (maqueta)</title>
   <style>
-    body { margin: 0; background: #0b1020; color: #e8ecf5; font: 14px/1.5 system-ui, sans-serif; }
+    @font-face { font-family: "Big Shoulders Display"; font-weight: 800; font-display: swap; src: url("/fonts/big-shoulders-display-latin-800-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Public Sans"; font-weight: 400; font-display: swap; src: url("/fonts/public-sans-latin-400-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Public Sans"; font-weight: 600; font-display: swap; src: url("/fonts/public-sans-latin-600-normal.woff2") format("woff2"); }
+    body { margin: 0; background: #0b1020; color: #e8ecf5; font: 14px/1.5 "Public Sans", system-ui, sans-serif; }
     #aviso { background: #000; text-align: center; padding: 4px; }
     main { max-width: 1100px; margin: 0 auto; padding: 16px; }
-    h1 { font-size: 20px; margin: 8px 0 16px; }
-    h2 { font-size: 16px; margin: 0 0 8px; }
+    h1 { font: 800 34px/1.1 "Big Shoulders Display", "Arial Narrow", sans-serif; margin: 12px 0 18px; }
+    h2 { font: 800 22px/1.2 "Big Shoulders Display", "Arial Narrow", sans-serif; margin: 0 0 10px; }
     section { background: #111a33; border-radius: 10px; padding: 14px; margin-bottom: 16px; }
     table { border-collapse: collapse; width: 100%; }
     th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #22305a; }
     th { color: #9fb0d9; font-weight: 600; }
     td.num, th.num { text-align: right; }
-    input, select, button { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid #3a4a7a;
+    input, select, button { box-sizing: border-box; font: inherit; padding: 6px 10px; min-height: 34px; border-radius: 6px; border: 1px solid #3a4a7a;
       background: #0b1020; color: inherit; }
     button { cursor: pointer; background: #1d2b57; }
+    button#entrar, button#guardar-precios, #form-evento button[type=submit] { background: #ffb21e; color: #0f1433; border-color: #ffb21e; font-weight: 600; }
+    button#entrar:hover, button#guardar-precios:hover, #form-evento button[type=submit]:hover { background: #ffc44d; }
     button:hover { background: #2a3b72; }
     button.peligro { background: #5a1d28; border-color: #8a3040; }
     input.precio { width: 90px; text-align: right; }
@@ -29,7 +34,10 @@
     .barra { background: #22305a; border-radius: 4px; height: 8px; width: 90px; overflow: hidden; display: inline-block; }
     .barra > span { display: block; height: 100%; background: #2ecc71; }
     .tabla-scroll { overflow-x: auto; }
+    .tabla-scroll td, .tabla-scroll th { white-space: nowrap; }
+    .tabla-scroll td:first-child { white-space: normal; min-width: 150px; }
     a { color: #7fd1ff; }
+    @media (max-width: 700px) { input, select { font-size: 16px; } main { padding: 10px; } h1 { font-size: 28px; } }
   </style>
 </head>
 <body>
@@ -42,11 +50,11 @@
       <h2>Entrar</h2>
       <div class="fila-form">
         <label>Clave de administración
-          <input id="clave" type="password" autocomplete="off" placeholder="admin-demo">
+          <input id="clave" type="password" autocomplete="off">
         </label>
         <button id="entrar">Entrar</button>
       </div>
-      <p><small>En local la clave es <code>admin-demo</code>. Al publicar la web se cambia con la variable ADMIN_TOKEN.</small></p>
+      <p><small>Panel solo para quien administra la maqueta.</small></p>
     </section>
 
     <div id="panel" hidden>
