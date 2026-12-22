@@ -151,13 +151,14 @@ function texturaPalco() {
   l.width = 64; l.height = 128;
   const c = l.getContext("2d");
   const g = c.createLinearGradient(0, 0, 0, 128);   // arriba = v 1
-  g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, "#e9edf5"); g.addColorStop(1, "#6b7388");
+  g.addColorStop(0, "#d4d9e4"); g.addColorStop(0.5, "#c2c8d6"); g.addColorStop(1, "#6b7388");
   c.fillStyle = g; c.fillRect(0, 0, 64, 128);
   c.fillStyle = "rgba(60,70,90,0.45)";
   c.fillRect(0, 70, 64, 4);
   c.fillRect(0, 96, 64, 3);
   const t = new THREE.CanvasTexture(l);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
   return t;
 }
 
@@ -227,14 +228,14 @@ export function construirOvalo({ sectores, CAMPO, DIST_LATERAL, DIST_GOL, ORDEN_
   const mallas = [];
   const lineasMat = new THREE.LineBasicMaterial({ color: 0x6ff3ff, transparent: true, opacity: 0.85 });
   const mats = {
-    cristal: new THREE.MeshStandardMaterial({ color: 0x2f5f8a, emissive: 0x041224, transparent: true, opacity: 0.16, roughness: 0.1, metalness: 0.4, side: THREE.DoubleSide, depthWrite: false }),
-    pared: new THREE.MeshBasicMaterial({ map: texturaPalco(), color: 0x98a0ae, side: THREE.DoubleSide }),
+    cristal: new THREE.MeshStandardMaterial({ color: 0x2f5f8a, emissive: 0x041224, transparent: true, opacity: 0.16, roughness: 0.9, metalness: 0, side: THREE.DoubleSide, depthWrite: false }),
+    pared: new THREE.MeshBasicMaterial({ map: texturaPalco(), color: 0x6c7484, side: THREE.DoubleSide }),
     suelo: new THREE.MeshStandardMaterial({ color: 0x1a1226, roughness: 0.5, side: THREE.DoubleSide }),
     techo: new THREE.MeshStandardMaterial({ color: 0x1c3358, emissive: 0x0a1a33, roughness: 0.5, side: THREE.DoubleSide }),
-    lampara: new THREE.MeshBasicMaterial({ color: 0xa9b0bd, side: THREE.DoubleSide }),
+    lampara: new THREE.MeshBasicMaterial({ color: 0x6a7182, side: THREE.DoubleSide }),
     sofa: new THREE.MeshStandardMaterial({ color: 0x6b1e30, emissive: 0x2a0a14, roughness: 0.7 }),
     mesa: new THREE.MeshStandardMaterial({ color: 0xffc27a, emissive: 0x8a5a20, roughness: 0.4 }),
-    marco: new THREE.LineBasicMaterial({ color: 0xd2e6f5, transparent: true, opacity: 0.75 }),
+    marco: new THREE.LineBasicMaterial({ color: 0x8fb0c8, transparent: true, opacity: 0.3 }),
     tabique: new THREE.MeshStandardMaterial({ color: 0x0c1730, roughness: 0.6, side: THREE.DoubleSide }),
   };
 

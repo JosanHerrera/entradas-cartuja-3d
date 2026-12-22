@@ -72,7 +72,11 @@ const CSS = `
 
 /* tarjeta de selección / reserva */
 .cesta-cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-.cesta-cab .n{font-size:12px;color:var(--pal-suave)}
+.cesta-cab .n{font-size:12px;color:var(--pal-suave);display:flex;align-items:center;gap:8px}
+#carrito-pnl .cesta-cab{cursor:pointer;align-items:center}
+.cesta-chev{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-style:normal;font-size:14px;transition:transform .2s}
+#carrito-pnl.plegado .cesta-chev{transform:rotate(180deg)}
+#carrito-pnl.plegado .pasos,#carrito-pnl.plegado .cesta-lista,#carrito-pnl.plegado .nota,#carrito-pnl.plegado .fila-enlace{display:none}
 .lin{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--pal-borde)}
 .lin:first-of-type{border-top:0}
 .lin .d{color:var(--pal-texto)}
@@ -193,7 +197,7 @@ const CSS = `
 
 /* ===== Móvil (body.movil: pantalla estrecha o muy baja) ===== */
 #acciones-movil,#barra-inferior{display:contents}
-.bus-abrir,.bus-cerrar-movil,.panel-x,.cesta-chev{display:none}
+.bus-abrir,.bus-cerrar-movil,.panel-x{display:none}
 .movil{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 .movil #acciones-movil{display:flex;position:fixed;top:84px;left:12px;right:12px;z-index:3;flex-wrap:wrap;gap:8px;pointer-events:none}
 .movil #acciones-movil>*{pointer-events:auto;position:static!important;transform:none!important;left:auto!important;top:auto!important;
@@ -233,10 +237,7 @@ const CSS = `
 .movil #carrito-pnl .btn-main{padding:11px 14px}
 .movil #carrito-pnl .campo{padding:10px 12px;font-size:16px;margin-bottom:8px}
 .movil #carrito-pnl .crono{padding:6px 12px;margin-bottom:8px}
-.movil #carrito-pnl .cesta-cab{cursor:pointer;align-items:center}
-.movil .cesta-chev{display:inline-block;font-style:normal;margin-left:8px;transition:transform .2s}
-.movil #carrito-pnl.plegado .cesta-chev{transform:rotate(180deg)}
-.movil #carrito-pnl.plegado .pasos,.movil #carrito-pnl.plegado .cesta-lista,.movil #carrito-pnl.plegado .nota,.movil #carrito-pnl.plegado .fila-enlace{display:none}
+
 .movil #panel-sector{left:12px!important;right:12px!important;bottom:calc(60px + env(safe-area-inset-bottom))!important;min-width:0!important;
   width:auto!important;padding:12px 14px;z-index:5!important}
 .movil #panel-sector .sec-cab{margin:-12px -14px 8px;padding:10px 44px 10px 14px}

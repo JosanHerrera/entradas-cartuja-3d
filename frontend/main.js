@@ -1,8 +1,8 @@
-import { inyectarEstilos } from "/ui.js?v=8";
+import { inyectarEstilos } from "/ui.js?v=9";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, traducirPagina } from "/i18n.js";
-import { construirOvalo } from "/oval.js?v=9";
+import { construirOvalo } from "/oval.js?v=10";
 import { construirPista, COLOR_PISTA } from "/pista.js?v=3";
 import { aplicarCesped, crearSuelo, crearBloom, crearPorteriasYVallas } from "/ambiente.js";
 import { prepararFotos, fotoMasCercana, cargarFoto, mostrarFoto, ocultarFoto } from "/vistas360.js";
@@ -312,6 +312,7 @@ function vistaDesdeAsiento(i) {
 
   modoVista = true;
   miradaLibre = false;
+  carritoPlegado = true; actualizarCarrito();  // vista completa: el panel queda en una barra pequeña
   etiquetasPista(false);  // sin letras de sector flotando
   if (sectorAbierto?.userData.geo?.pista) asientosMalla.visible = false;  // en la pista se ve el escenario sin cubos delante
   controles.enabled = false;
@@ -366,6 +367,7 @@ function salirDeVista() {
   notaFoto.style.display = "none";
   modoVista = false;
   miradaLibre = false;
+  carritoPlegado = false; actualizarCarrito();
   controles.enabled = true;
   camara.fov = FOV_NORMAL;
   camara.updateProjectionMatrix();
@@ -617,7 +619,7 @@ const formatoTiempo = (ms) => {
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 };
 
-let carritoPlegado = false;  // en móvil, el carrito se puede encoger para ver el estadio
+let carritoPlegado = false;  // el carrito se puede encoger para ver el estadio (y se encoge solo al mirar desde un asiento)
 function actualizarCarrito() {
   if (seleccion.size === 0) {
     carrito.style.display = "none";
@@ -647,7 +649,6 @@ function actualizarCarrito() {
     `<div class="total"><span>${t("total", { precio: "" }).replace(/[:：]?\s*$/, "")}</span><span>${euros(total)}</span></div>${pie}`;
   carrito.classList.toggle("plegado", carritoPlegado);
   carrito.querySelector("#cesta-cab").addEventListener("click", () => {
-    if (!esMovil()) return;
     carritoPlegado = !carritoPlegado;
     carrito.classList.toggle("plegado", carritoPlegado);
   });
