@@ -191,12 +191,80 @@ const CSS = `
   background:rgba(255,255,255,.07);border:1px solid var(--pal-borde);transition:background .12s,border-color .12s}
 .bus-opcion:hover{background:rgba(255,178,30,.14);border-color:rgba(255,178,30,.6)}
 
+/* ===== Móvil (body.movil: pantalla estrecha o muy baja) ===== */
+#acciones-movil,#barra-inferior{display:contents}
+.bus-abrir,.bus-cerrar-movil,.panel-x,.cesta-chev{display:none}
+.movil{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+.movil #acciones-movil{display:flex;position:fixed;top:84px;left:12px;right:12px;z-index:3;flex-wrap:wrap;gap:8px;pointer-events:none}
+.movil #acciones-movil>*{pointer-events:auto;position:static!important;transform:none!important;left:auto!important;top:auto!important;
+  margin:0!important;padding:9px 13px!important;font-size:12.5px!important;line-height:1.1!important;max-width:100%;box-sizing:border-box}
+.movil #acciones-movil>*[style*="display: none"]{display:none!important}
+.movil .sel-evento{top:40px!important;left:12px!important;right:84px;width:auto;max-width:none}
+.movil .sel-evento select{width:100%!important;font-size:13.5px;padding:8px 32px 8px 14px;text-overflow:ellipsis}
+.movil #barra-inferior{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;
+  gap:8px;align-items:flex-end;pointer-events:none}
+.movil #barra-inferior>*{pointer-events:auto;position:static!important;transform:none!important;margin:0!important}
+.movil .ley{width:auto!important;max-width:none!important;flex:none}
+.movil .ley.cerrada .ley-cab{padding:9px 14px;font-size:12.5px}
+.movil #barra-inferior>.ley:not(.cerrada){position:fixed!important;left:12px!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;
+  z-index:7!important;max-height:62vh;overflow:auto}
+.movil .ley-zonas{grid-template-columns:1fr 1fr}
+.movil #luces-btn{position:static!important;flex:none;padding:10px 14px!important;font-size:12.5px!important;min-height:38px;box-sizing:border-box}
+.movil .bus-abrir{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:38px;border:0;border-radius:999px;padding:0 14px;
+  font:700 13px "Public Sans",system-ui,sans-serif;color:#1a1204;cursor:pointer;background:linear-gradient(180deg,#ffb21e,#ff9a1f);
+  box-shadow:0 6px 18px rgba(255,150,30,.3)}
+.movil .bus-abrir svg{width:16px;height:16px;flex:none}
+.movil .bus{position:fixed!important;left:12px!important;right:12px!important;width:auto!important;transform:none!important;
+  bottom:calc(12px + env(safe-area-inset-bottom))!important;z-index:8!important;padding:12px!important}
+.movil .bus:not(.abierto){display:none}
+.movil .bus-nota{display:none}
+.movil .bus-fila{margin-right:34px}
+.movil .bus-cerrar-movil{display:grid;place-items:center;position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;
+  border:1px solid var(--pal-borde);background:rgba(255,255,255,.08);color:#fff;font:700 18px/1 system-ui;cursor:pointer;padding:0}
+.movil .bus-res{max-height:38vh;margin-right:0}
+.movil .bus-fila input{font-size:16px}  /* 16px: iOS no hace zoom al escribir */
+
+.movil #carrito-pnl{left:12px!important;right:12px!important;top:auto!important;width:auto!important;max-width:none!important;
+  bottom:calc(60px + env(safe-area-inset-bottom))!important;max-height:min(52vh,calc(100dvh - 240px))!important;overflow-y:auto!important;
+  padding:10px 12px;font-size:12.5px;line-height:1.4;z-index:4!important}
+.movil #carrito-pnl .pasos{margin-bottom:8px}
+.movil #carrito-pnl .cesta-lista{flex:none;max-height:92px;overflow-y:auto}
+.movil #carrito-pnl .total{margin:8px 0 10px;padding-top:8px;font-size:16px}
+.movil #carrito-pnl .btn-main{padding:11px 14px}
+.movil #carrito-pnl .campo{padding:10px 12px;font-size:16px;margin-bottom:8px}
+.movil #carrito-pnl .crono{padding:6px 12px;margin-bottom:8px}
+.movil #carrito-pnl .cesta-cab{cursor:pointer;align-items:center}
+.movil .cesta-chev{display:inline-block;font-style:normal;margin-left:8px;transition:transform .2s}
+.movil #carrito-pnl.plegado .cesta-chev{transform:rotate(180deg)}
+.movil #carrito-pnl.plegado .pasos,.movil #carrito-pnl.plegado .cesta-lista,.movil #carrito-pnl.plegado .nota,.movil #carrito-pnl.plegado .fila-enlace{display:none}
+.movil #panel-sector{left:12px!important;right:12px!important;bottom:calc(60px + env(safe-area-inset-bottom))!important;min-width:0!important;
+  width:auto!important;padding:12px 14px;z-index:5!important}
+.movil #panel-sector .sec-cab{margin:-12px -14px 8px;padding:10px 44px 10px 14px}
+.movil #panel-sector .sec-ins{width:32px;height:32px;font-size:11px;border-radius:10px}
+.movil #panel-sector .sec-titulo{font-size:15px!important}
+.movil #panel-sector .barra{margin:2px 0 6px}
+.movil #panel-sector .btn-main{margin-top:8px!important;padding:11px 14px}
+.movil .panel-x{display:grid;place-items:center;position:absolute;top:9px;right:10px;width:30px;height:30px;border-radius:50%;
+  border:1px solid var(--pal-borde);background:rgba(0,0,0,.28);color:#fff;font:700 18px/1 system-ui;cursor:pointer;padding:0;z-index:2}
+.movil:has(#panel-sector[style*="display: block"]) #carrito-pnl{display:none!important}
+.movil:has(.bus.abierto) #panel-sector,.movil:has(.bus.abierto) #carrito-pnl{display:none!important}
+.movil #nota-concierto{left:12px!important;right:12px!important;top:128px!important;max-width:none!important;font-size:11.5px!important;
+  padding:7px 12px!important;pointer-events:auto}
+.movil .tip{display:none!important}
+.movil.horizontal .sel-evento{right:auto;width:230px}
+.movil.horizontal #acciones-movil{top:40px;left:252px;right:92px}
+.movil.horizontal #nota-concierto{top:84px!important;right:auto!important;max-width:300px!important}
+.movil.horizontal #carrito-pnl{left:auto!important;right:12px!important;top:84px!important;bottom:60px!important;width:min(330px,46vw)!important;max-height:none!important}
+.movil.horizontal #panel-sector{left:auto!important;right:12px!important;width:min(300px,46vw)!important}
+.movil.horizontal .bus{left:auto!important;width:min(460px,70vw)!important}
+.movil.horizontal .bus-abrir{flex:none;min-width:190px}
+.movil.horizontal #barra-inferior{justify-content:flex-start}
+.movil.horizontal #barra-inferior>.ley:not(.cerrada){right:auto!important;width:min(340px,60vw)!important}
+
 /* botones fijos de arriba a la derecha (idioma) */
 @media (max-width:700px){.ley{width:auto;max-width:calc(100vw - 24px)}}
-
 @media (max-width:700px){
   .pnl{padding:11px 13px;border-radius:14px}
-  .ley-zonas{grid-template-columns:1fr 1fr}
 }
 `;
 

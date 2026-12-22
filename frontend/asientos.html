@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="google" content="notranslate">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Estadio La Cartuja 3D (maqueta no oficial)</title>
   <style>
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
@@ -11,7 +11,7 @@
     #aviso { position: fixed; top: 0; left: 0; right: 0; z-index: 2;
              padding: 6px 12px; background: #000a; font-size: 13px;
              text-align: center; }
-    canvas { display: block; }
+    canvas { display: block; touch-action: none; }
     @keyframes cargaBarra { from { width: 0 } to { width: 100% } }
   </style>
   <script type="importmap">
@@ -30,7 +30,7 @@
   </div>
   <script>setTimeout(() => document.getElementById("cargando")?.remove(), 15000);</script>
   <div id="aviso">Maqueta no oficial. Datos de demostración.</div>
-  <script type="module" src="/main.js?v=15"></script>
+  <script type="module" src="/main.js?v=16"></script>
 
   <a id="volver-web" href="/">‹ Palco</a>
 <style>
@@ -40,11 +40,11 @@
     border-radius: 999px; padding: 14px 20px; box-shadow: 0 6px 18px rgba(255,150,30,.35); }
   #volver-web:hover { filter: brightness(1.08); }
   #volver-web:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  @media (max-width: 699px) { #volver-web { top: 100px; left: 12px; padding: 10px 16px; } }
 </style>
 <script type="module">
   import { idioma } from "/i18n.js";
-  document.getElementById("volver-web").textContent = idioma === "en" ? "‹ Back to Palco" : "‹ Volver a Palco";
+  const corto = matchMedia("(max-width: 700px), (max-height: 520px)").matches;
+  document.getElementById("volver-web").textContent = idioma === "en" ? (corto ? "‹ Palco" : "‹ Back to Palco") : (corto ? "‹ Palco" : "‹ Volver a Palco");
 </script>
 
 </body>

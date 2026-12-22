@@ -30,6 +30,23 @@ export function iniciarBusqueda(app) {
   caja.append(resultado, fila, nota);
   document.body.appendChild(caja);
 
+  // Móvil: el buscador se pliega a un botón y se abre al tocarlo, para no tapar el estadio
+  const ES_EN = idioma === "en";
+  const cerrarMovil = document.createElement("button");
+  cerrarMovil.className = "bus-cerrar-movil";
+  cerrarMovil.setAttribute("aria-label", ES_EN ? "Close search" : "Cerrar buscador");
+  cerrarMovil.textContent = "×";
+  caja.append(cerrarMovil);
+  const abrirBoton = document.createElement("button");
+  abrirBoton.className = "bus-abrir";
+  abrirBoton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+    (ES_EN ? "Search seats" : "Buscar asientos");
+  (document.getElementById("barra-inferior") || document.body).append(abrirBoton);
+  function abrirBusqueda() { caja.classList.add("abierto"); }
+  function cerrarBusqueda() { caja.classList.remove("abierto"); campo.blur(); }
+  abrirBoton.addEventListener("click", () => { abrirBusqueda(); campo.focus(); });
+  cerrarMovil.addEventListener("click", cerrarBusqueda);
+
   function linea(texto, clase = "") {
     const d = document.createElement("div");
     d.className = clase;
@@ -68,6 +85,7 @@ export function iniciarBusqueda(app) {
       if (ids.has(a.id)) app.alternarAsiento(i);
     });
     cerrar();  // ya has elegido: se quitan las opciones
+    cerrarBusqueda();  // en el móvil el buscador se pliega para ver los asientos
   }
 
   function cerrar() {
@@ -101,6 +119,7 @@ export function iniciarBusqueda(app) {
   async function buscar() {
     const q = campo.value.trim();
     if (!q || buscando) return;
+    abrirBusqueda();
     buscando = true;
     boton.disabled = true;
     boton.textContent = t("bus_buscando");
@@ -126,7 +145,7 @@ export function iniciarBusqueda(app) {
   boton.addEventListener("click", buscar);
   campo.addEventListener("keydown", (e) => {
     if (e.key === "Enter") buscar();
-    if (e.key === "Escape") cerrar();
+    if (e.key === "Escape") { cerrar(); cerrarBusqueda(); }
   });
 
   // Si llegas desde la portada con ?q=..., se busca solo

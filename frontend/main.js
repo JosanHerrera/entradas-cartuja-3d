@@ -1,4 +1,4 @@
-import { inyectarEstilos } from "/ui.js?v=7";
+import { inyectarEstilos } from "/ui.js?v=8";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, traducirPagina } from "/i18n.js";
@@ -24,7 +24,8 @@ const ALTURA_OJOS = 1.1;
 function fovParaPantalla() {
   const aspecto = innerWidth / innerHeight;
   if (aspecto >= 1) return 50;
-  return Math.min(100, (2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) / aspecto) * 180) / Math.PI);
+  // En vertical se amplía el ángulo, pero sin pasarse (más de ~78° deforma): el resto lo hace alejar la cámara
+  return Math.min(78, (2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) / aspecto) * 180) / Math.PI);
 }
 let FOV_NORMAL = fovParaPantalla();
 
@@ -59,7 +60,16 @@ const COLOCACION = {
 const COLORES_ASIENTO = { libre: 0xc4cad8, reservado: 0xffd21f, vendido: 0x363c55 };
 const COLOR_ELEGIDO = 0x1e6bff;
 const COLOR_HOVER = 0xffffff;  // asiento bajo el ratón
-const VISTA_GENERAL = new THREE.Vector3(0, 190, 260);
+const VISTA_BASE = new THREE.Vector3(0, 190, 260);
+// En vertical, el estadio entero cabe a lo ancho alejando la cámara
+function factorVista() {
+  const aspecto = innerWidth / innerHeight;
+  if (aspecto >= 1) return 1;
+  const mitadAncho = Math.tan(THREE.MathUtils.degToRad(fovParaPantalla() / 2)) * aspecto;
+  return Math.max(1, 165 / mitadAncho / VISTA_BASE.length());
+}
+const VISTA_GENERAL = VISTA_BASE.clone().multiplyScalar(factorVista());
+const factorSector = () => (innerWidth / innerHeight < 1 ? 1.25 : 1);  // en vertical, más lejos para que el sector quepa
 
 // Identificador de tu navegador para las reservas (uno por pestaña)
 const SESION = (() => {
@@ -90,7 +100,7 @@ const controles = new OrbitControls(camara, render.domElement);
 controles.target.set(0, 0, 0);
 controles.maxPolarAngle = Math.PI / 2.05;
 controles.minDistance = 10;
-controles.maxDistance = 500;
+controles.maxDistance = Math.max(500, VISTA_GENERAL.length() * 1.6);
 controles.enableDamping = true;
 controles.enableZoom = false;  // el zoom lo hacemos nosotros, más abajo
 
@@ -256,10 +266,10 @@ async function entrarEnSector(malla) {
   const esPista = d.zona === "pista";
   if (esPista) { malla.material.opacity = 0.12; if (malla.userData.etiqueta) malla.userData.etiqueta.visible = false; }
   const haciaCampo = new THREE.Vector3(-centro.x, 0, -centro.z).normalize();
-  const distancia = esPalco ? (innerWidth < 700 ? 11 : 10) : (innerWidth < 700 ? 17 : 30);  // en el móvil en vertical, más cerca
+  const distancia = (esPalco ? (innerWidth < 700 ? 11 : 10) : (innerWidth < 700 ? 17 : 30)) * factorSector();  // en el móvil en vertical, más cerca
   camaraSector = {
     target: centro.clone(),
-    pos: esPista ? centro.clone().add(new THREE.Vector3(8, 36, 24))
+    pos: esPista ? centro.clone().add(new THREE.Vector3(8, 36, 24).multiplyScalar(factorSector()))
       : centro.clone().addScaledVector(haciaCampo, distancia).add(new THREE.Vector3(0, esPalco ? 2.5 : distancia, 0)),
   };
   destino = { target: camaraSector.target.clone(), pos: camaraSector.pos.clone() };
@@ -402,7 +412,10 @@ const leyendaCompleta =
   [["#c4cad8", "ley_libre"], ["#ffd21f", "ley_reservado"], ["#363c55", "ley_ocupado"],
    ["#1e6bff", "ley_elegido"], ["#ff6fb5", "ley_accesible"]]
     .map(([c, k]) => `<span><i class="punto" style="background:${c}"></i>${t(k)}</span>`).join("") +
-  `</div><div class="ley-ayuda"><div>${t("ley_doble")}</div><div>${t("ley_v")}</div><div>${t("ley_girar")}</div></div>` +
+  `</div><div class="ley-ayuda">` + (matchMedia("(hover: none)").matches
+    ? (ES_EN ? "<div>Tap a section, then press “View seats”</div><div>Tap a seat, then “View from here”</div><div>From the seat: drag to look around, pinch to zoom</div>"
+             : "<div>Toca un sector y pulsa «Ver asientos»</div><div>Toca un asiento y pulsa «Ver desde aquí»</div><div>Desde el asiento: arrastra para girar, pellizca para el zoom</div>")
+    : `<div>${t("ley_doble")}</div><div>${t("ley_v")}</div><div>${t("ley_girar")}</div>`) + `</div>` +
   `<p class="ley-pie">${t("ley_geo")}</p></div>`;
 
 // Plegable: empieza abierta solo en pantallas grandes
@@ -418,12 +431,12 @@ function pintarLeyenda() {
   });
 }
 pintarLeyenda();
-if (innerWidth < 700) leyenda.style.bottom = "100px";  // en vertical, por encima del buscador
 
 const tooltip = crearCaja("display:none;pointer-events:none;", "tip");
 const panel = crearCaja("right:12px;bottom:12px;display:none;min-width:230px;");
-if (innerWidth < 700) panel.style.bottom = "100px";  // en vertical, por encima del buscador
+panel.id = "panel-sector";
 const carrito = crearCaja("right:12px;top:92px;display:none;width:310px;max-width:calc(100vw - 24px);");
+carrito.id = "carrito-pnl";
 const botonVolver = crearCaja("left:50%;transform:translateX(-50%);top:44px;display:none;", "pill");
 botonVolver.textContent = t("volver_estadio");
 botonVolver.addEventListener("click", () => salirDelSector(true));
@@ -453,23 +466,31 @@ notaFoto.innerHTML = document.documentElement.lang === "en"
   ? "<small>Approximate realistic view: photo from the nearest sample seat</small>"
   : "<small>Vista realista aproximada: foto del asiento de muestra más cercano</small>";
 
-// Pantallas estrechas (móvil en vertical): cada cuadro en su sitio para que no se apilen
-if (innerWidth < 700) {
-  const columna = { left: "12px", transform: "none" };
-  Object.assign(botonVolver.style, columna, { top: "92px" });
-  Object.assign(botonSector.style, columna, { top: "92px" });
-  Object.assign(botonVista.style, columna, { top: "136px" });
-  Object.assign(botonPalco.style, columna, { top: "180px" });
-  Object.assign(notaFoto.style, columna, { top: "136px", maxWidth: "260px", textAlign: "left" });
-  Object.assign(carrito.style, {
-    left: "12px", right: "12px", top: "auto", bottom: "100px", maxWidth: "none",
-    maxHeight: "42vh", fontSize: "12px", lineHeight: "1.4",
-  });
+// ---------- Móvil ----------
+// Las posiciones de móvil viven en ui.js (clase "movil" en <body>). Aquí solo se agrupan los botones:
+// arriba una fila de acciones y abajo una barra con Leyenda, Luces y Buscar, para que no se pisen.
+const consultaMovil = matchMedia("(max-width: 700px), (max-height: 520px)");
+const esMovil = () => consultaMovil.matches;
+const sinPasar = matchMedia("(hover: none)");  // pantallas táctiles: no hay "pasar por encima"
+function marcarMovil() {
+  document.body.classList.toggle("movil", esMovil());
+  document.body.classList.toggle("horizontal", innerWidth > innerHeight);
+  // En el móvil no se deja bajar la cámara hasta el suelo: el estadio se vería como una tira plana
+  controles.maxPolarAngle = esMovil() ? 1.2 : Math.PI / 2.05;
 }
+marcarMovil();
+addEventListener("resize", marcarMovil);
+const acciones = document.createElement("div");
+acciones.id = "acciones-movil";
+const barraInferior = document.createElement("div");
+barraInferior.id = "barra-inferior";
+document.body.append(acciones, barraInferior);
+acciones.append(...[document.getElementById("volver-web"), botonVolver, botonSector, botonVista, botonPalco].filter(Boolean));
+barraInferior.append(leyenda);
 
-// Que el carrito (arriba) y la tarjeta del sector (abajo) nunca se tapen entre sí
+// Que el carrito (arriba) y la tarjeta del sector (abajo) nunca se tapen entre sí (solo en ordenador)
 function ajustarPaneles() {
-  if (innerWidth < 700) return;
+  if (esMovil()) return;
   const libre = panel.style.display === "none" ? 0 : panel.offsetHeight + 12;
   carrito.style.maxHeight = `${Math.max(180, innerHeight - 92 - 12 - libre)}px`;
 }
@@ -596,6 +617,7 @@ const formatoTiempo = (ms) => {
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 };
 
+let carritoPlegado = false;  // en móvil, el carrito se puede encoger para ver el estadio
 function actualizarCarrito() {
   if (seleccion.size === 0) {
     carrito.style.display = "none";
@@ -611,19 +633,24 @@ function actualizarCarrito() {
     ? `<div class="crono"><span>${t("tiempo_restante")}</span><b id="cuenta">${formatoTiempo(reserva.caduca - new Date())}</b></div>` +
       `<input id="email" class="campo" type="email" placeholder="${t("email_ph")}" autocomplete="email">` +
       `<button id="pagar" class="btn btn-main">${t("pagar")}</button>` +
-      `<div style="text-align:center"><button id="anular" class="enlace">${ES_EN ? "Cancel hold" : "Anular reserva"}</button></div>` +
+      `<div class="fila-enlace" style="text-align:center"><button id="anular" class="enlace">${ES_EN ? "Cancel hold" : "Anular reserva"}</button></div>` +
       `<small class="nota">${t("no_cobra")}</small>`
     : `<button id="reservar" class="btn btn-main">${t("reservar")}</button>` +
-      `<div style="text-align:center"><button id="vaciar" class="enlace">${t("vaciar")}</button></div>`;
-  carrito.id = "carrito-pnl";
+      `<div class="fila-enlace" style="text-align:center"><button id="vaciar" class="enlace">${t("vaciar")}</button></div>`;
   const pasos = `<div class="pasos"><span data-n="1" class="hecho">${ES_EN ? "Seats" : "Asientos"}</span><hr>` +
     `<span data-n="2" class="${reserva ? "hecho" : "on"}">${ES_EN ? "Hold" : "Reserva"}</span><hr>` +
     `<span data-n="3" class="${reserva ? "on" : ""}">${ES_EN ? "Pay" : "Pago"}</span></div>`;
   carrito.innerHTML = pasos +
-    `<div class="cesta-cab"><b style="font-size:15px">${reserva ? t("tu_reserva") : t("tu_seleccion").replace(/\s*\(.*$/, "")}</b>` +
-    `<span class="n">${seleccion.size}/${MAX_ASIENTOS}</span></div>` +
+    `<div class="cesta-cab" id="cesta-cab"><b style="font-size:15px">${reserva ? t("tu_reserva") : t("tu_seleccion").replace(/\s*\(.*$/, "")}</b>` +
+    `<span class="n">${seleccion.size}/${MAX_ASIENTOS}<i class="cesta-chev">▾</i></span></div>` +
     `<div class="cesta-lista">${lineas.join("")}</div>` +
     `<div class="total"><span>${t("total", { precio: "" }).replace(/[:：]?\s*$/, "")}</span><span>${euros(total)}</span></div>${pie}`;
+  carrito.classList.toggle("plegado", carritoPlegado);
+  carrito.querySelector("#cesta-cab").addEventListener("click", () => {
+    if (!esMovil()) return;
+    carritoPlegado = !carritoPlegado;
+    carrito.classList.toggle("plegado", carritoPlegado);
+  });
   carrito.querySelector("#vaciar")?.addEventListener("click", vaciarSeleccion);
   carrito.querySelector("#reservar")?.addEventListener("click", reservar);
   carrito.querySelector("#pagar")?.addEventListener("click", pagar);
@@ -796,6 +823,7 @@ const rayo = new THREE.Raycaster();
 const raton = new THREE.Vector2();
 
 function ponerTooltip(e, html) {
+  if (sinPasar.matches) return;  // con el dedo no hay "pasar por encima": el cartel se quedaría pegado
   tooltip.innerHTML = html;
   tooltip.style.left = e.clientX + 14 + "px";
   tooltip.style.top = e.clientY + 14 + "px";
@@ -873,7 +901,7 @@ render.domElement.addEventListener("pointerup", (e) => {
       asientoTocado = toque.instanceId;
       asientoTocadoMalla = asientosMalla;
       const a = asientosMalla.userData.asientos[asientoTocado];
-      botonVista.textContent = t("ver_desde", { fila: a.fila, numero: a.numero });
+      botonVista.textContent = esMovil() ? (ES_EN ? "View from here" : "Ver desde aquí") : t("ver_desde", { fila: a.fila, numero: a.numero });
       alternarAsiento(toque.instanceId);
       return;
     }
@@ -899,6 +927,12 @@ render.domElement.addEventListener("pointerup", (e) => {
         entrarEnSector(sectorTocado);
       });
     }
+    panel.insertAdjacentHTML("beforeend", `<button class="panel-x" aria-label="${ES_EN ? "Close" : "Cerrar"}">×</button>`);
+    panel.querySelector(".panel-x").addEventListener("click", () => {
+      panel.style.display = "none";
+      if (elegido) pintarSector(elegido, "normal");
+      elegido = null;
+    });
     panel.style.display = sectorAbierto ? "none" : "block";  // dentro de un sector no se muestra: tapaba el carrito
   } else {
     panel.style.display = "none";
@@ -961,6 +995,7 @@ let huboPellizco = false;
 
 // Estos oyentes van en fase de captura: se ejecutan antes que los de girar y tocar
 render.domElement.addEventListener("pointerdown", (e) => {
+  if (e.isPrimary) { dedos.clear(); huboPellizco = false; }  // primer dedo: se olvidan toques que se hubieran quedado colgados
   dedos.set(e.pointerId, [e.clientX, e.clientY]);
   distanciaDedos = 0;
   if (dedos.size >= 2) huboPellizco = true;
@@ -995,6 +1030,7 @@ render.domElement.addEventListener("pointercancel", soltarDedo, true);
 addEventListener("resize", () => {
   camara.aspect = innerWidth / innerHeight;
   FOV_NORMAL = fovParaPantalla();
+  VISTA_GENERAL.copy(VISTA_BASE).multiplyScalar(factorVista());
   if (!modoVista) camara.fov = FOV_NORMAL;
   camara.updateProjectionMatrix();
   render.setSize(innerWidth, innerHeight);
@@ -1026,7 +1062,7 @@ render.setAnimationLoop(() => {
 
 
 // ---------- Búsqueda en lenguaje natural (el código está en busqueda.js) ----------
-const { iniciarBusqueda } = await import("/busqueda.js?v=7");
+const { iniciarBusqueda } = await import("/busqueda.js?v=8");
 iniciarBusqueda({
   eventoId: EVENTO_ID,
   sectores: mallasSector,
@@ -1041,7 +1077,7 @@ iniciarBusqueda({
 
 
 // ---------- Escenario de concierto y zonas sin venta (código en escenario.js) ----------
-const { iniciarEscenario } = await import("/escenario.js?v=14");
+const { iniciarEscenario } = await import("/escenario.js?v=15");
 iniciarEscenario({
   THREE,
   escena,

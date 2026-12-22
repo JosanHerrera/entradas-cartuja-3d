@@ -173,7 +173,10 @@ async function montarEscenario(app) {
   nota.style.cssText = "position:fixed;left:12px;top:96px;max-width:260px;background:#000c;" +
     "padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.5;z-index:2;";
   nota.textContent = t("nota_concierto");
+  nota.id = "nota-concierto";
+  nota.addEventListener("click", () => { nota.style.display = "none"; });  // un toque la quita
   document.body.appendChild(nota);
+  if (matchMedia("(max-width: 700px), (max-height: 520px)").matches) setTimeout(() => { nota.style.display = "none"; }, 12000);
 }
 // ---------- Luces del concierto ----------
 // Haces con volumen, charcos de luz en la pista, paletas por "canción", pantallas con ecualizador,
@@ -366,10 +369,12 @@ function montarLuces(app, THREE, x0, bolas, pantalla) {
   boton.style.cssText = "position:fixed;left:12px;top:190px;z-index:2;padding:7px 14px;border:0;border-radius:999px;" +
     "font:600 12px 'Public Sans',system-ui,sans-serif;cursor:pointer;color:#0f1433;" +
     "background:linear-gradient(180deg,#ffb21e,#ff9a1f);";
+  boton.id = "luces-btn";
+  const corto = () => matchMedia("(max-width: 700px), (max-height: 520px)").matches;  // en el móvil, texto breve
   const texto = () => { boton.textContent = activas
-    ? (en ? "Stage lights: on" : "Luces del escenario: sí")
-    : (en ? "Stage lights: off" : "Luces del escenario: no"); };
+    ? (corto() ? (en ? "Lights: on" : "Luces: sí") : (en ? "Stage lights: on" : "Luces del escenario: sí"))
+    : (corto() ? (en ? "Lights: off" : "Luces: no") : (en ? "Stage lights: off" : "Luces del escenario: no")); };
   texto();
   boton.addEventListener("click", () => { activas = !activas; texto(); });
-  document.body.appendChild(boton);
+  (document.getElementById("barra-inferior") || document.body).appendChild(boton);
 }
