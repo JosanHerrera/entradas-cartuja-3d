@@ -30,6 +30,18 @@ const TEXTOS = {
   },
 };
 const T = TEXTOS[idioma] ?? TEXTOS.es;
+
+// Pista y palcos no están en i18n.js: se nombran aquí
+const EN = idioma === "en";
+const zonaTxt = (z) => (z === "pista" ? (EN ? "Floor" : "Pista") : nombreZona(z));
+const nivelTxt = (n) => (n === "palco" ? (EN ? "Box" : "Palco") : n === "pista" ? (EN ? "Floor" : "Pista") : nombreNivel(n));
+function sectorTxt(e) {
+  const pista = /^PIS-([A-F])$/.exec(e.sector);
+  if (pista) return `${EN ? "Floor" : "Pista"} ${pista[1]}`;
+  const palco = /-P(\d+)$/.exec(e.sector);
+  if (palco) return `${EN ? "Box" : "Palco"} ${Number(palco[1])}`;
+  return fmt(T.sector, e);
+}
 const fmt = (texto, datos) => texto.replace(/\{(\w+)\}/g, (_, k) => datos[k]);
 const lugar = idioma === "en" ? "en-GB" : "es-ES";
 
@@ -69,7 +81,7 @@ function tarjeta(token, e) {
   const cuerpo = crear("div", "cuerpo");
   const tipo = e.tipo === "futbol" ? T.tipo_futbol : T.tipo_concierto;
   const hora = fecha.toLocaleTimeString(lugar, { hour: "2-digit", minute: "2-digit" });
-  const detalle = `${nombreZona(e.zona)} · ${nombreNivel(e.nivel)} · ${fmt(T.sector, e)}`;
+  const detalle = e.zona === "pista" ? `${zonaTxt(e.zona)} · ${sectorTxt(e)}` : `${zonaTxt(e.zona)} · ${nivelTxt(e.nivel)} · ${sectorTxt(e)}`;
   cuerpo.append(crear("p", "tipo", `${tipo} · ${hora}`), crear("h3", "", nombreEvento(e.evento)),
     crear("p", "lugar", detalle),
     crear("p", "lugar", fmt(T.asiento, e) + (e.pmr ? ` · ${T.accesible}` : "")),

@@ -68,13 +68,13 @@ a { color: inherit; }
                 radial-gradient(circle var(--radio) at calc(100% - var(--corte)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
           mask: radial-gradient(circle var(--radio) at calc(100% - var(--corte)) 0, #0000 98%, #000) top / 100% 51% no-repeat,
                 radial-gradient(circle var(--radio) at calc(100% - var(--corte)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
-.buscador .campos { min-width: 0; padding: 1rem 1.25rem 1.1rem; display: grid; gap: .6rem; }
+.buscador .campos { min-width: 0; padding: 1rem 1.25rem 1.1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
 .buscador label { font-weight: 600; font-size: .9rem; color: var(--apagado); }
-.buscador input[type="text"] { width: 100%; font: 600 1.2rem/1.3 var(--texto); color: var(--tinta); background: none; border: 0; border-bottom: 2px solid var(--tinta); padding: .35rem 0; }
+.buscador input[type="text"] { width: 100%; min-width: 0; text-overflow: ellipsis; font: 600 1.2rem/1.3 var(--texto); color: var(--tinta); background: none; border: 0; border-bottom: 2px solid var(--tinta); padding: .35rem 0; }
 .buscador input[type="text"]::placeholder { color: #8a90b3; font-weight: 400; }
 .buscador input[type="text"]:focus-visible { outline: none; border-bottom-color: var(--cesped); box-shadow: 0 2px 0 var(--cesped); }
-.buscador .fila-evento { display: flex; align-items: center; gap: .6rem; }
-.buscador select { flex: 1; min-width: 0; font: 600 .95rem/1.2 var(--texto); color: var(--tinta); background: #fff; border: 1px solid #c9cee4; border-radius: 8px; padding: .45rem .6rem; }
+.buscador .fila-evento { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.buscador select { flex: 1; min-width: 0; width: 100%; text-overflow: ellipsis; font: 600 .95rem/1.2 var(--texto); color: var(--tinta); background: #fff; border: 1px solid #c9cee4; border-radius: 8px; padding: .45rem .6rem; }
 .buscador .boton-buscar { font: 800 1.7rem/1 var(--titulares); color: var(--tinta); background: var(--ambar); border: 0; border-left: 2px dashed #0f143355; cursor: pointer; padding: 1rem; }
 .buscador .boton-buscar:hover { background: #ffc24d; }
 
@@ -183,4 +183,32 @@ a { color: inherit; }
 .marca svg { flex-shrink: 0; }
 .entrada .con-qr { flex-wrap: wrap; }
 .entrada .con-qr a { white-space: nowrap; }
-@media (max-width: 719px) { .buscador { --corte: 7.4rem; } .entrada { --corte: 6rem; } .entrada .talon .dia { font-size: 3rem; } }
+@media (max-width: 719px) { .entrada { --corte: 6rem; } .entrada .talon .dia { font-size: 3rem; } }
+
+/* ---------- Móvil: el buscador se apila ---------- */
+@media (max-width: 719px) {
+  .buscador { --alto: 3.6rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto var(--alto);
+    -webkit-mask: radial-gradient(circle var(--radio) at 0 calc(100% - var(--alto)), #0000 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle var(--radio) at 100% calc(100% - var(--alto)), #0000 98%, #000) right / 51% 100% no-repeat;
+            mask: radial-gradient(circle var(--radio) at 0 calc(100% - var(--alto)), #0000 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle var(--radio) at 100% calc(100% - var(--alto)), #0000 98%, #000) right / 51% 100% no-repeat; }
+  .buscador .campos { padding: 1.1rem 1.1rem 1.2rem; }
+  .buscador input[type="text"] { font-size: 1.1rem; }  /* 16 px o más: iOS no hace zoom al escribir */
+  .buscador select { font-size: 1rem; padding: .6rem .7rem; }
+  .buscador .boton-buscar { border-left: 0; border-top: 2px dashed #0f143355; font-size: 1.6rem; padding: 0; }
+  .idiomas button { padding: .5rem .8rem; }
+  .menu { gap: .7rem; }
+  .apertura { padding-block: 1.75rem 3rem; gap: 2rem; }
+  .apertura .intro { margin-bottom: 1.5rem; }
+  .ver-3d { padding-block: .5rem; }
+}
+
+/* ---------- Móviles estrechos (360 px): que quepa la cabecera ---------- */
+@media (max-width: 420px) {
+  .cabecera { gap: .5rem; }
+  .marca { font-size: 1.75rem; gap: .4rem; }
+  .marca svg { width: 1.6rem; height: 1.6rem; }
+  .menu { gap: .5rem; }
+  .menu a.mis-entradas { padding: .45rem .7rem; font-size: .85rem; gap: .35rem; }
+  .idiomas button { padding: .45rem .6rem; }
+}
