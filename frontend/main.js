@@ -887,6 +887,7 @@ render.domElement.addEventListener("pointerdown", (e) => {
 });
 render.domElement.addEventListener("pointerup", (e) => {
   arrastrando = false;
+  if (tocoPellizco) { inicio = null; if (dedos.size === 0) tocoPellizco = false; return; }
   if (!inicio) return;
   const movido = Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]);
   inicio = null;
@@ -995,7 +996,7 @@ let huboPellizco = false;
 
 // Estos oyentes van en fase de captura: se ejecutan antes que los de girar y tocar
 render.domElement.addEventListener("pointerdown", (e) => {
-  if (e.isPrimary) { dedos.clear(); huboPellizco = false; }  // primer dedo: se olvidan toques que se hubieran quedado colgados
+  if (e.isPrimary) { dedos.clear(); huboPellizco = false; tocoPellizco = false; }  // primer dedo: se olvidan toques que se hubieran quedado colgados
   dedos.set(e.pointerId, [e.clientX, e.clientY]);
   distanciaDedos = 0;
   if (dedos.size >= 2) huboPellizco = true;
@@ -1014,11 +1015,14 @@ render.domElement.addEventListener("pointermove", (e) => {
   distanciaDedos = distancia;
 }, true);
 
+// Levantar los dedos tras pellizcar no cuenta como un toque. Ojo: el aviso de "dedo levantado" NO se
+// bloquea, porque OrbitControls lo necesita para olvidar los dedos; si no, después de pellizcar ya no gira.
+let tocoPellizco = false;
 function soltarDedo(e) {
   dedos.delete(e.pointerId);
   distanciaDedos = 0;
   if (huboPellizco) {
-    e.stopImmediatePropagation();  // levantar los dedos tras pellizcar no cuenta como un toque
+    tocoPellizco = true;
     arrastrando = false;
     inicio = null;
     if (dedos.size === 0) huboPellizco = false;
