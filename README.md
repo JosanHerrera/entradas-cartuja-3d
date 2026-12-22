@@ -20,6 +20,50 @@ Lo que sí es el proyecto empieza al abrir un evento:
 - las reservas, el pago simulado, la entrada con QR y la búsqueda,
 - el backend con su base de datos, las reglas de venta y los 126 tests.
 
+## Arquitectura
+
+```mermaid
+flowchart LR
+  subgraph NAV["Navegador"]
+    P["Portada<br/>(prototipo)"]
+    E["Estadio 3D · three.js<br/>oval, pista, escenario y luces"]
+    B["Buscador y carrito"]
+    T["Mis entradas y<br/>página de entrada con QR"]
+    A["Panel de administración"]
+  end
+
+  subgraph API["API · FastAPI"]
+    V["Eventos, sectores<br/>y asientos"]
+    R["Reservas de 10 min<br/>y anulación"]
+    PG["Pago simulado<br/>y QR"]
+    BU["Búsqueda por reglas<br/>buscador.py + busqueda.py"]
+    AD["Admin<br/>clave X-Admin-Token"]
+    AR["Arranque<br/>crea la demo si la BD está vacía"]
+  end
+
+  DB[("SQLite<br/>PostgreSQL opcional")]
+
+  E -->|"GET sectores y asientos"| V
+  E -->|"POST y DELETE reservas"| R
+  E -->|"POST pagos"| PG
+  B -->|"GET buscar"| BU
+  T -->|"GET entradas y qr.svg"| PG
+  A -->|"/api/admin"| AD
+  V --> DB
+  R --> DB
+  PG --> DB
+  BU --> DB
+  AD --> DB
+  AR --> DB
+```
+
+Reglas que sostienen el diseño:
+
+- **Un asiento solo se vende una vez:** `UNIQUE` por evento y asiento, tanto en reservas como en entradas.
+- **Qué se vende en cada evento lo decide el precio:** un sector está a la venta solo si el evento tiene precio para su zona y nivel. Por eso la pista existe en los conciertos y no en el fútbol.
+- **Bloquear una zona** (por ejemplo, detrás del escenario) es una reserva permanente del organizador.
+- **La base de datos se crea sola** al arrancar si está vacía.
+
 ## Qué hace
 
 - **Estadio en 3D** de forma ovalada, con sectores por zona y nivel. Se elige un sector y luego un asiento. Colores: gris (libre), amarillo (reservado), oscuro (ocupado) y azul (elegido). Plazas accesibles marcadas.
