@@ -213,6 +213,10 @@ const CSS = `
 .movil #barra-inferior>.ley:not(.cerrada){position:fixed!important;left:12px!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;
   z-index:7!important;max-height:62vh;overflow:auto}
 .movil .ley-zonas{grid-template-columns:1fr 1fr}
+.movil .bus-abrir{white-space:nowrap}
+.movil #dia-btn~.bus-abrir,.movil #barra-inferior:has(#dia-btn) .bus-abrir{padding-left:8px!important;padding-right:8px!important;font-size:12.5px!important;gap:6px}
+.movil #techo-btn{position:static!important;padding:9px 14px!important;font-size:12.5px!important}
+.movil #dia-btn{position:static!important;flex:none;padding:0!important;width:42px;min-height:38px;font-size:18px!important}
 .movil #luces-btn{position:static!important;flex:none;padding:10px 14px!important;font-size:12.5px!important;min-height:38px;box-sizing:border-box}
 .movil .bus-abrir{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:38px;border:0;border-radius:999px;padding:0 14px;
   font:700 13px "Public Sans",system-ui,sans-serif;color:#1a1204;cursor:pointer;background:linear-gradient(180deg,#ffb21e,#ff9a1f);

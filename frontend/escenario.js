@@ -3,8 +3,6 @@
 // Todo el dibujo es DEMO: medidas inventadas, sin ningún escenario real.
 import { t, idioma } from "/i18n.js";
 
-const COLOR_PISTA = 0x3b3552;      // el campo de fútbol se convierte en "pista"
-const COLOR_SIN_VENTA = 0x2b2f3a;  // sectores que no se venden (gris oscuro)
 
 export async function iniciarEscenario(app) {
   try {
@@ -62,9 +60,7 @@ async function montarEscenario(app) {
   const bloqueadas = new Set(datos.zonas_bloqueadas);
   for (const malla of app.mallasSector) {
     if (bloqueadas.has(malla.userData.datos.zona)) {
-      malla.material.color.setHex(COLOR_SIN_VENTA);
-      malla.material.emissive.setHex(0x000000);
-      malla.userData.emisivoBase?.setHex(0x000000);
+      malla.userData.apagar?.();  // butacas en gris oscuro
       malla.userData.bloqueado = true;
     }
   }
@@ -132,11 +128,6 @@ async function montarEscenario(app) {
 
   // 2) Escenario (solo en conciertos)
   if (datos.tipo !== "concierto") return;
-  app.campo.material.map = null;        // la pista no lleva el dibujo del césped
-  app.campo.material.emissive.setHex(0x000000);
-  app.campo.material.needsUpdate = true;
-  app.escena.getObjectByName("adornosCampo")?.traverse((o) => { o.visible = false; });
-  app.campo.material.color.setHex(COLOR_PISTA);
   const mitadLargo = app.campo.geometry.parameters.width / 2;  // el campo mide 105 m
   const x0 = -mitadLargo - 2.5;  // centro del escenario: cruza la línea de fondo, lado Gol Norte
 
@@ -326,7 +317,7 @@ function montarLuces(app, THREE, x0, bolas, pantalla) {
         tmp.copy(i % 2 ? colA : colB);
         if (estrobo) tmp.setHex(0xffffff);
         f.material.uniforms.color.value.copy(tmp);
-        f.material.uniforms.fuerza.value = estrobo ? (Math.floor(t0 * 14) % 2 ? 1.1 : 0.05) : 0.35 + 0.4 * golpe;
+        f.material.uniforms.fuerza.value = estrobo ? (Math.floor(t0 * 14) % 2 ? 1.1 : 0.05) : (app.esNoche() ? 1 : 0.4) * (0.35 + 0.4 * golpe);
         if (f.bola) {
           f.bola.material.color.copy(tmp); f.bola.material.emissive.copy(tmp);
           f.bola.material.emissiveIntensity = 1.2 + 2.2 * golpe;
@@ -341,7 +332,7 @@ function montarLuces(app, THREE, x0, bolas, pantalla) {
           f.charco.position.set(x, 0.3, z);
           const tam = 4 + alSuelo * 0.22;
           f.charco.scale.set(tam, tam, 1);
-          f.charco.material.color.copy(tmp).multiplyScalar(0.5 + 0.6 * golpe);
+          f.charco.material.color.copy(tmp).multiplyScalar((app.esNoche() ? 1 : 0.35) * (0.5 + 0.6 * golpe));
         } else f.charco.visible = false;
       });
 
@@ -372,8 +363,8 @@ function montarLuces(app, THREE, x0, bolas, pantalla) {
   boton.id = "luces-btn";
   const corto = () => matchMedia("(max-width: 700px), (max-height: 520px)").matches;  // en el móvil, texto breve
   const texto = () => { boton.textContent = activas
-    ? (corto() ? (en ? "Lights: on" : "Luces: sí") : (en ? "Stage lights: on" : "Luces del escenario: sí"))
-    : (corto() ? (en ? "Lights: off" : "Luces: no") : (en ? "Stage lights: off" : "Luces del escenario: no")); };
+    ? (corto() ? (en ? "💡 On" : "💡 Sí") : (en ? "Stage lights: on" : "Luces del escenario: sí"))
+    : (corto() ? (en ? "💡 Off" : "💡 No") : (en ? "Stage lights: off" : "Luces del escenario: no")); };
   texto();
   boton.addEventListener("click", () => { activas = !activas; texto(); });
   (document.getElementById("barra-inferior") || document.body).appendChild(boton);
