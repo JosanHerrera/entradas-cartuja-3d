@@ -73,7 +73,7 @@ async function montarEscenario(app) {
       punto.set(((e.clientX - caja.left) / caja.width) * 2 - 1,
                 -((e.clientY - caja.top) / caja.height) * 2 + 1);
       rayo.setFromCamera(punto, app.camara);
-      const toque = rayo.intersectObjects(app.mallasSector)[0];
+      const toque = app.sectorBajo(rayo);
       if (toque && toque.object.userData.bloqueado) {
         e.stopImmediatePropagation();
         app.avisar(t("av_sin_venta"));
@@ -99,7 +99,7 @@ async function montarEscenario(app) {
       punto2.set(((e.clientX - caja.left) / caja.width) * 2 - 1,
                  -((e.clientY - caja.top) / caja.height) * 2 + 1);
       rayo2.setFromCamera(punto2, app.camara);
-      const toque = rayo2.intersectObjects(app.mallasSector)[0];
+      const toque = app.sectorBajo(rayo2);
       return !!(toque && toque.object.userData.bloqueado);
     };
     const alMover = (e) => {

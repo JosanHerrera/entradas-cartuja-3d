@@ -178,7 +178,11 @@ export function crearExterior(escena, CAMPO, DIST_LATERAL, DIST_GOL) {
   const halo = textura(lienzo(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "#fff"); g.addColorStop(.3, "rgba(255,255,255,.6)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }));
   const focos = new THREE.Points(gF, new THREE.PointsMaterial({ map: halo, color: 0xf4f8ff, size: 6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   focos.visible = false; G.add(focos);
+  // Lo que tapa las gradas cuando se mira desde la calle (la cubierta no cuenta)
+  const paredes = [];
+  G.traverse((o) => { if (o.isMesh) paredes.push(o); });
   return {
+    paredes,
     get puesto() { return puesto; },
     // Pone o quita la cubierta. "alMover" se llama en cada paso para volver a dibujar
     ponerTecho(si, alMover = () => {}, deGolpe = false) {

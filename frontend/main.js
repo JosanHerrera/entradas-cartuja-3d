@@ -5,7 +5,7 @@ import { t, nombreZona, nombreNivel, nombreEvento, euros, montarBotonIdioma, tra
 import { construirOvalo, crearAsientos } from "/oval.js?v=14";
 import { construirPista, crearAsientosPista, COLOR_PISTA } from "/pista.js?v=7";
 import { crearAmbiente, crearBloom } from "/ambiente.js?v=5";
-import { crearExterior } from "/exterior.js?v=2";
+import { crearExterior } from "/exterior.js?v=3";
 import { prepararFotos, fotoMasCercana, cargarFoto, mostrarFoto, ocultarFoto } from "/vistas360.js";
 traducirPagina();  // título, idioma de la página y aviso fijo
 
@@ -908,6 +908,17 @@ function ponerTooltip(e, html) {
   tooltip.style.display = "block";
 }
 
+// Distancia a la fachada que hay bajo el puntero: lo que quede detrás no se puede elegir
+const distanciaPared = (r) => r.intersectObjects(exterior.paredes, false)[0]?.distance ?? Infinity;
+function sectorBajo(r) {
+  const toque = r.intersectObjects(mallasSector)[0];
+  return toque && toque.distance < distanciaPared(r) ? toque : null;
+}
+function asientoBajo(r) {
+  const toque = r.intersectObject(asientosMalla)[0];
+  return toque && toque.distance < distanciaPared(r) ? toque : null;
+}
+
 function apuntar(e) {
   raton.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   rayo.setFromCamera(raton, camara);
@@ -931,7 +942,7 @@ render.domElement.addEventListener("pointermove", (e) => {
 
   // 1) ¿Está el ratón sobre un asiento del sector abierto?
   if (asientosMalla) {
-    const toque = rayo.intersectObject(asientosMalla)[0];
+    const toque = asientoBajo(rayo);
     if (toque) {
       asientoSobre = toque.instanceId;
       resaltarAsiento(asientoSobre);
@@ -948,7 +959,7 @@ render.domElement.addEventListener("pointermove", (e) => {
 
   resaltarAsiento(-1);
   // 2) Si no, ¿sobre un sector?
-  const toque = rayo.intersectObjects(mallasSector)[0];
+  const toque = sectorBajo(rayo);
   const nueva = toque ? toque.object : null;
   if (nueva !== sobre) {
     if (sobre && sobre !== elegido) pintarSector(sobre, "normal");
@@ -981,7 +992,7 @@ render.domElement.addEventListener("pointerup", (e) => {
   // ¿Clic en un asiento?
   if (asientosMalla) {
     apuntar(e);
-    const toque = rayo.intersectObject(asientosMalla)[0];
+    const toque = asientoBajo(rayo);
     if (toque) {
       asientoTocado = toque.instanceId;
       asientoTocadoMalla = asientosMalla;
@@ -994,7 +1005,7 @@ render.domElement.addEventListener("pointerup", (e) => {
 
   // Si no, toque o clic en un sector (se calcula aquí: con el dedo no hay "pasar por encima" antes)
   apuntar(e);
-  const tocado = rayo.intersectObjects(mallasSector)[0];
+  const tocado = sectorBajo(rayo);
   sobre = tocado ? tocado.object : null;
   if (elegido) pintarSector(elegido, "normal");
   elegido = sobre;
@@ -1213,13 +1224,14 @@ iniciarBusqueda({
 
 
 // ---------- Escenario de concierto y zonas sin venta (código en escenario.js) ----------
-const { iniciarEscenario } = await import("/escenario.js?v=17");
+const { iniciarEscenario } = await import("/escenario.js?v=18");
 iniciarEscenario({
   THREE,
   escena,
   campo,
   mallasSector,
   esNoche: () => noche,
+  sectorBajo,
   eventoId: EVENTO_ID,
   lienzo: render.domElement,
   camara,
