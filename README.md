@@ -1,32 +1,38 @@
 # Palco · Entradas con vista 3D (maqueta no oficial)
 
-Maqueta de una web de venta de entradas para el estadio de La Cartuja (Sevilla). Lo importante del proyecto está **dentro**: un estadio en 3D por el que te mueves, eliges asiento, ves el campo desde la butaca y compras la entrada. En los conciertos, además, el escenario tiene luces y la pista central se vende por asientos.
+Maqueta de una web de venta de entradas para el Estadio de La Cartuja (Sevilla). Entras en un estadio en 3D con sus 70.000 butacas, eliges la tuya, **ves el campo desde ella** y compras la entrada. De día o de noche, en un partido, en un concierto o desde un palco.
+
+![Vista del campo desde la grada en un partido de noche](frontend/fotos/hero-partido.webp)
+
+| Concierto | Palco por dentro | El estadio en la ciudad |
+|---|---|---|
+| ![Concierto con escenario, luces y pista](frontend/fotos/concierto-noche.webp) | ![Palco con sillones de cuero y vista al campo](frontend/fotos/palco.webp) | ![El estadio de noche, visto desde fuera](frontend/fotos/partido-noche.webp) |
+
+Las imágenes están sacadas del propio estadio 3D, que se dibuja en directo en el navegador.
 
 **Demo:** https://entradas-cartuja-3d.onrender.com
 La primera carga puede tardar hasta un minuto: en el plan gratuito de Render el servidor se duerme tras 15 minutos sin visitas.
 
 > **Maqueta no oficial. Datos de demostración.** No se vende ninguna entrada, no se cobra nada y no se usan escudos, logos ni marcas. Palco es un nombre ficticio.
 
-*English summary: an unofficial ticketing mockup with a 3D stadium, seat view, concert stage with lights and a numbered-seat floor, 10-minute holds, simulated payment, QR tickets and a rules-based natural-language seat search (Spanish and English). Built with FastAPI, SQLAlchemy and three.js. Demo data only.*
+*English summary: an unofficial ticketing mockup with a real-time 3D stadium (70,000 seats, day and night), the view from any seat, private boxes, a concert stage with lights and a numbered-seat floor, 10-minute holds, simulated payment, QR tickets and a rules-based natural-language seat search (Spanish and English). Built with FastAPI, SQLAlchemy and three.js. Demo data only.*
 
 ## Dónde está el trabajo
 
-La **portada** (la página de inicio con la lista de eventos) es un **prototipo inicial generado con IA en unos segundos**. Está ahí solo para entrar a la aplicación y **no es lo que se evalúa**.
+- **El estadio 3D.** Se genera entero por código, sin modelos descargados: gradas, butacas, palcos, fachada, cubierta y ciudad. Las texturas (césped, hormigón, madera, cuero, cielo) también las dibuja el programa.
+- **Cada butaca es un asiento real de la base de datos,** colocada en su fila y su número, no un decorado.
+- **Que vaya fluido.** 70.000 butacas en un móvil obligan a cuidar el rendimiento (lo cuento más abajo).
+- **La compra completa:** reserva, pago simulado, entrada con QR y panel de administración, con una base de datos que impide vender dos veces el mismo asiento y 126 tests.
 
-Lo que sí es el proyecto empieza al abrir un evento:
-
-- el estadio 3D y la lógica de sectores, niveles y asientos,
-- la vista desde el asiento y el concierto con escenario y luces,
-- las reservas, el pago simulado, la entrada con QR y la búsqueda,
-- el backend con su base de datos, las reglas de venta y los 126 tests.
+Está desarrollado con prompts a **Claude Code**, revisando y probando cada paso.
 
 ## Arquitectura
 
 ```mermaid
 flowchart LR
   subgraph NAV["Navegador"]
-    P["Portada<br/>(prototipo)"]
-    E["Estadio 3D · three.js<br/>oval, pista, escenario y luces"]
+    P["Portada"]
+    E["Estadio 3D · three.js<br/>gradas, palcos, pista,<br/>escenario, fachada y ciudad"]
     B["Buscador y carrito"]
     T["Mis entradas y<br/>página de entrada con QR"]
     A["Panel de administración"]
@@ -66,9 +72,11 @@ Reglas que sostienen el diseño:
 
 ## Qué hace
 
-- **Estadio en 3D** de forma ovalada, con sectores por zona y nivel. Se elige un sector y luego un asiento. Colores: gris (libre), amarillo (reservado), oscuro (ocupado) y azul (elegido). Plazas accesibles marcadas.
+- **Estadio en 3D** con sectores por zona y nivel, dentro de una ciudad con calles, parques, río y tráfico. Se elige un sector y luego un asiento. Colores: gris (libre), amarillo (reservado), oscuro (ocupado) y azul (elegido). Plazas accesibles marcadas.
+- **De día y de noche:** los partidos empiezan de día y los conciertos de noche, y un botón lo cambia al momento.
+- **Estadio con cubierta:** un botón la pone para verlo por fuera, inspirado en la fachada real.
 - **Vista desde el asiento:** arrastrar para girar la cabeza y rueda o pellizco para el zoom. En un concierto la vista mira al escenario.
-- **Palcos** (DEMO) con sus propios sectores.
+- **Palcos** (DEMO): 44 palcos de 8 butacas, con su interior de madera, barra y cristalera. Se compra una butaca o el palco completo.
 - **Conciertos:**
   - escenario con **luces, haces, láser y pantallas** que cambian de canción cada pocos segundos (se pueden apagar con un botón);
   - **pista central con asientos numerados** (6 sectores, 2.400 asientos DEMO) que se compran como los demás;
@@ -88,15 +96,32 @@ Cada dato del proyecto lleva una etiqueta:
 | Etiqueta | Significado | Ejemplos |
 |---|---|---|
 | **CONFIRMADO** | Dato real y comprobado | Campo de 105 × 68 m; aforo de 70.000 |
-| **ESTIMADO** | Sale de prensa o de cálculos propios; puede no coincidir con el estadio real | Distancias entre el campo y las gradas |
-| **DEMO** | Inventado para la maqueta | Eventos, precios, numeración de filas y asientos, palcos, pista, plazas accesibles, escenario y luces |
+| **ESTIMADO** | Sale de prensa o de cálculos propios; puede no coincidir con el estadio real | Distancias entre el campo y las gradas; fachada y cubierta, sacadas a ojo de fotos |
+| **DEMO** | Inventado para la maqueta | Eventos, precios, numeración de filas y asientos, palcos, pista, plazas accesibles, escenario, luces y ciudad |
 
 ## Tecnología
 
 - **Backend:** Python, FastAPI, SQLAlchemy 2 y SQLite (cambiable a PostgreSQL con la variable `DATABASE_URL`). QR con `segno`.
-- **Frontend:** JavaScript sin framework, three.js (OrbitControls, Raycaster, InstancedMesh, shaders para los haces de luz) y tipografías alojadas en el propio proyecto.
+- **Frontend:** JavaScript sin framework, three.js (OrbitControls, Raycaster, InstancedMesh, sombras, materiales PBR y shaders para las luces) y tipografías alojadas en el propio proyecto.
 - **Tests:** pytest con el cliente de pruebas de FastAPI (126 tests).
 - **Despliegue:** Render (plan gratuito).
+
+## Cómo va fluido con 70.000 butacas
+
+- **Butacas instanciadas:** cada sector se dibuja de una sola vez, no butaca a butaca.
+- **Dos niveles de detalle:** la butaca completa solo cerca de tus ojos; de lejos, una versión de pocos triángulos.
+- **Dibuja solo cuando hace falta:** en el móvil, si no tocas nada en un partido, no se redibuja la escena y se ahorra batería.
+- **Sombras calculadas una vez,** porque el sol no se mueve.
+- **Se adapta al aparato:** si los fotogramas tardan demasiado, baja la nitidez sola.
+
+| Archivo de `frontend/` | Qué hace |
+|---|---|
+| `main.js` | Cámara, selección, reserva y pago |
+| `oval.js`, `butacas.js` | Gradas y butacas, colocadas según la base de datos |
+| `palco.js` | Interior de los palcos |
+| `pista.js`, `escenario.js` | Pista y escenario de los conciertos, con sus luces |
+| `exterior.js`, `ciudad.js` | Fachada, cubierta y alrededores |
+| `ambiente.js`, `texturas.js` | Día y noche, césped y texturas generadas por código |
 
 ## Cómo funciona la búsqueda
 
@@ -130,12 +155,13 @@ Abre http://127.0.0.1:8000. La primera vez, si la base de datos está vacía, se
 - «Mis entradas» vive en el navegador: no se ve desde otro dispositivo.
 - La orientación del escenario y de las zonas es DEMO.
 - Los asientos bloqueados por el organizador se ven como «reservado».
-- El estadio 3D usa volúmenes sencillos, no un modelo realista.
+- La ciudad y la decoración de los palcos son inventadas; la fachada y la cubierta se inspiran en fotos, sin planos.
+- En móviles antiguos el estadio puede tardar en cargar o verse con menos nitidez.
 - Las luces del concierto son una simulación visual, sin relación con ningún espectáculo real.
 
-## Siguiente fase
+## Lo que probé y descarté
 
-Ideas, sin fecha: un modelo del estadio más detallado y vistas realistas desde cada asiento. Se probó con renders de Blender y se descartó por ahora para mantener el proyecto ligero; los scripts de Blender siguen en el repositorio.
+Antes de esta versión hice las vistas desde el asiento con renders de **Blender**. Quedaban fijas y solo cubrían unos pocos puntos, así que pasé todo a 3D en directo: ahora se ve desde cualquier butaca. Los scripts siguen en la carpeta `blender/`.
 
 ## Autor
 
