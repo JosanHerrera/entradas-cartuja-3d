@@ -9,15 +9,15 @@
   src: url("/fonts/public-sans-latin-600-normal.woff2") format("woff2"); }
 
 :root {
-  --noche: #151d52;
-  --noche-oscura: #0d1235;
+  --noche: #111942;
+  --noche-oscura: #0a1030;
   --papel: #eef1f7;
   --tinta: #0f1433;
   --apagado: #545c8a;        /* texto secundario sobre papel */
   --niebla: #aab2dc;         /* texto secundario sobre azul noche */
   --ambar: #ffb21e;
-  --cesped: #187a45;
-  --escenario: #5b3fd0;
+  --cesped: #b8142c;
+  --escenario: #5a2fc9;
   --titulares: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
   --texto: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --pagina: min(1180px, 100% - 2.5rem);
