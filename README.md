@@ -89,6 +89,22 @@ Reglas que sostienen el diseño:
 - **Panel de administración:** crear eventos, cambiar precios, ver ocupación, bloquear zonas y reiniciar un evento.
 - **Móvil** y **español / inglés**.
 
+## Panel de administración
+
+Es privado: solo se entra con la clave. En la demo pública no se puede abrir, así que aquí se ve por dentro. Las ventas de las capturas son compras de prueba.
+
+**Todos los eventos de un vistazo:** entradas vendidas, reservadas y libres, ocupación e ingresos.
+
+![Lista de eventos con ventas, ocupación e ingresos](capturas/admin-eventos.webp)
+
+**Detalle de un evento:** ventas y precio de cada grada, que se pueden cambiar sin afectar a lo ya vendido. También se cierran zonas; aquí, Gol Norte, que queda detrás del escenario.
+
+![Detalle de un concierto con zonas sin venta, ventas y precios por grada](capturas/admin-detalle.webp)
+
+**Crear un evento:** se copian los precios de otro y se suben o bajan con un multiplicador.
+
+![Formulario para crear un evento](capturas/admin-crear-evento.webp)
+
 ## Qué es real y qué no
 
 Cada dato del proyecto lleva una etiqueta:
